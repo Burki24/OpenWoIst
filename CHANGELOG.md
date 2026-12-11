@@ -18,6 +18,7 @@
 
 ## Neu
 
+- Unter **Spenden / Schenkung** öffnet das PayPal-Logo in jeder Instanzkonfiguration die PayPal.Me-Seite des Autors.
 - Unter **Tracker und Standortgeräte → Geofency** lassen sich mehrere Geräte
   auswählen. Die Karte übernimmt die gemeldete Geräteposition bei Ein- und
   Austritt mit der zugehörigen Ereigniszeit.

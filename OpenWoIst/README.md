@@ -413,3 +413,7 @@ ungenaue Positionen oder Positionen ohne gemeldete Genauigkeit ergeben
 | `OWIS_ResolveAddresses(int $InstanceID): void` | Verarbeitet bei aktiver Adressauflösung höchstens eine noch nicht aufgelöste aktuelle Position. |
 | `OWIS_NextDemoPosition(int $InstanceID): bool` | Schreibt den nächsten synthetischen Standort in die Demo-Variable. Liefert `true`, wenn der Schreibvorgang gelungen ist. |
 | `OWIS_GetIPSViewHTML(int $InstanceID): string` | Gibt die HTML-Einbindung mit dem für die Instanz gültigen Zugriffsschlüssel zurück, sofern die Ausgabe aktiv ist. |
+
+## Spenden
+
+In der Instanzkonfiguration öffnet das PayPal-Logo unter **Spenden / Schenkung** die PayPal.Me-Seite des Autors.
