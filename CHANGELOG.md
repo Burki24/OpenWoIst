@@ -1,5 +1,11 @@
 # Unveröffentlicht
 
+**Erste öffentliche Beta.** OpenWoIst zeigt mehrere Standortquellen auf einer
+gemeinsamen Karte in der Symcon-Kachel und in IPSView. Die Einrichtung erfolgt
+in einer Karteninstanz. Quellen lassen sich einzeln auswählen und farblich
+kennzeichnen. Adressauflösung und Zonen sind optional. Symcon 9.0 oder neuer
+wird benötigt.
+
 ## Fixes
 
 - Im Formular lassen sich Garmin-LiveTrack-Einträge über **Hinzufügen** anlegen.

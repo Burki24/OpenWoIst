@@ -201,6 +201,28 @@ Hochkantansicht. Lokal bleiben 85 px Kartenhöhe in der Kachel mit Titel und
 in den Browser-Testframes. Die Abnahme der kompakten Ausgabe in den nativen
 Hosts steht aus.
 
+## Beta-Abnahme von 0.32 am 04.12.2026
+
+- `bcaa035` ließ sich über die Modulverwaltung auf einem frischen Symcon 9.0
+  installieren. Das Instanzformular und beide Designer öffneten sich.
+- Auf Symcon 9.1 wechselte der Testmarker live in der nativen Kachel und in
+  der separaten IPSView-Desktop-Ansicht. In IPSView Desktop 6.5.21 bestätigte
+  der Anwender Mausradzoom und unabhängiges Listenscrollen. Der Browsertest
+  bei 288 × 189 px bestand für beide Ausgaben.
+- Die Prüfsumme der OpenWoIst-Zuordnungen blieb identisch. Die Haussteuerung
+  blieb geöffnet. Der Profilzugriff war rein lesend. Die Prüfsumme der
+  gemeinsamen IPSView-Einstellungsdatei änderte sich während der Prüfung.
+  Welche Einstellung betroffen war, bleibt offen.
+
+Der Beta-Umfang ist auf den Funktionsstand von `bcaa035` eingefroren. Google
+Find Hub, MyŠkoda und der direkte Zugang zu einem eigenen Tesla-Telemetrieserver
+bleiben offen. Die Versionsautomatik erzeugt nach einem einzelnen vorbereitenden
+Commit voraussichtlich `0.33`. Für den Store sind die Bundle-ID
+`de.burki24.openwoist`, der Kanal **Beta** und die Kategorie **Visualisierung**
+vorgesehen. Die deutsche Store-Fassung nutzt die [Modulanleitung](OpenWoIst/README.md)
+und die [Beta-Änderungsliste](CHANGELOG.md). Release-Commit und Veröffentlichungsdatum
+werden bei Freigabe festgelegt.
+
 ## Abnahme auf der Entwicklungsinstanz
 
 Symcon 9.1 hat den Modulstand `dev` mit Commit `6dad97a` geladen. Nach
