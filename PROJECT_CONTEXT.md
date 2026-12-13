@@ -223,6 +223,14 @@ vorgesehen. Die deutsche Store-Fassung nutzt die [Modulanleitung](OpenWoIst/READ
 und die [Beta-Änderungsliste](CHANGELOG.md). Release-Commit und Veröffentlichungsdatum
 werden bei Freigabe festgelegt.
 
+### Neuinstallation von 0.34 am 13.12.2026
+
+OpenWoIst `0.34` (`2d1ce0b`) wurde über die Modulverwaltung aus `dev` auf
+einem frischen, isolierten Symcon 9.0 (Build 806) installiert. Das deutsche
+Instanzformular und beide Designer öffneten sich. Ein Klick auf das Logo
+unter **Spenden / Schenkung** öffnete die richtige PayPal.Me-Seite in einem
+neuen Tab. Store-Entwurf und Haussteuerungsprofil blieben unverändert.
+
 ## Abnahme auf der Entwicklungsinstanz
 
 Symcon 9.1 hat den Modulstand `dev` mit Commit `6dad97a` geladen. Nach
