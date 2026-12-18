@@ -115,8 +115,9 @@ button:disabled { opacity: var(--ipsview-role-disabled-opacity, .55); cursor: de
 #map { height: 100%; background: var(--map-background); }
 #objects { overflow: auto; overscroll-behavior: contain; background: var(--panel); }
 #objects h2 { margin: .75rem .75rem .4rem; font-size: 1rem; color: var(--heading); }
-.list-tools, .order-tools { display: flex; flex-wrap: wrap; gap: .25rem; }
+.list-tools, #position-buttons, .order-tools { display: flex; flex-wrap: wrap; gap: .25rem; }
 .list-tools { margin: 0 .45rem .4rem; }
+#position-buttons { min-width: 0; }
 .list-tools select, .list-tools button, .order-tools button {
     min-height: 28px;
     max-width: 100%;
@@ -126,6 +127,8 @@ button:disabled { opacity: var(--ipsview-role-disabled-opacity, .55); cursor: de
     background: var(--button);
 }
 .list-tools button[aria-pressed="true"] { background: var(--selected); }
+#position-buttons button { overflow-wrap: anywhere; }
+#position-buttons button[aria-pressed="true"] { color: var(--selected-text); border-color: var(--accent); }
 .order-tools { justify-content: flex-end; }
 .order-handle { cursor: grab; }
 #object-list li[data-drop-before] { outline: 1px dashed var(--accent); }
@@ -237,6 +240,8 @@ button:disabled { opacity: var(--ipsview-role-disabled-opacity, .55); cursor: de
     }
 
     #objects h2 { margin: 4px 6px 2px; }
+    #position-buttons { gap: 2px; font-size: min(1rem, 11px); }
+    #position-buttons button { padding-inline: 3px; }
     #object-list { padding-inline: 2px; }
     .object { padding: 3px 2px; column-gap: 4px; }
 }

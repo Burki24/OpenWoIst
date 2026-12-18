@@ -34,9 +34,10 @@ Kachelzugriff umfasst die Standortdaten aller Quellen, die der Instanz
 zugewiesen sind.
 
 Der Positionsstatus **Online** zeigt Objekte mit einer aktuellen Position.
-**Offline** zeigt Objekte mit veralteter oder fehlender Position. Der Filter
-bewertet die Standortdaten. Über **Sortieren** könnt ihr Objekte ziehen oder
-per Pfeilschaltfläche verschieben. Die Reihenfolge gilt für Kachel und IPSView
+**Offline** zeigt Objekte mit veralteter oder fehlender Position. In IPSView
+stehen **Alle**, **Online** und **Offline** als eigene Schaltflächen bereit.
+Über **Sortieren** könnt ihr Objekte ziehen oder per Pfeilschaltfläche
+verschieben. Die Reihenfolge gilt für Kachel und IPSView
 derselben Instanz. **Alphabetisch** setzt sie zurück.
 
 Bei geringer Höhe stehen die Karte und die scrollbare Objektliste nebeneinander.

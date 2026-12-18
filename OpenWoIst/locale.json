@@ -116,6 +116,7 @@
             "Source": "Quelle",
             "Position status": "Positionsstatus",
             "All statuses": "Alle",
+            "All": "Alle",
             "Online shows current positions. Offline includes old or missing positions.": "Online zeigt aktuelle Positionen. Offline umfasst veraltete oder fehlende Positionen.",
             "Online": "Online",
             "Offline": "Offline",

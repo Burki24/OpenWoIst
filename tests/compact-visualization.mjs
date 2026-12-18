@@ -221,12 +221,25 @@ try {
         assert.equal(scrolled.zoomed, unzoomed.zoomed);
         assert.equal(restored.zoomed, unzoomed.zoomed);
 
-        const statusRows = value => inspect(`const select = d.querySelector('#position-status');
-            select.value = ${JSON.stringify(value)}; select.dispatchEvent(new w.Event('change'));
+        const statusRows = value => inspect(`const value = ${JSON.stringify(value)};
+            if (${JSON.stringify(mode)} === 'ipsview') {
+                const buttons = [...d.querySelectorAll('#position-buttons button')];
+                const button = buttons.find(item => item.value === value);
+                if (!button || d.querySelector('#position-buttons').hidden) return null;
+                button.click();
+                const pressed = buttons.filter(item => item.getAttribute('aria-pressed') === 'true');
+                const panel = d.querySelector('#objects').getBoundingClientRect();
+                if (pressed.length !== 1 || pressed[0] !== button || buttons.some(item => item.getBoundingClientRect().right > panel.right)) return null;
+            } else {
+                const select = d.querySelector('#position-status');
+                if (!select || select.hidden) return null;
+                select.value = value; select.dispatchEvent(new w.Event('change'));
+            }
             return {rows: [...d.querySelectorAll('.object')].map(button => button.dataset.stale),
                 markers: [...d.querySelectorAll('.location-marker')].map(marker => marker.dataset.stale)};`);
         const offline = await statusRows('offline');
         const online = await statusRows('online');
+        assert.ok(offline && online, `${mode} must provide an operable position status control.`);
         assert.ok(offline.rows.length > 0 && offline.rows.every(stale => stale === 'true'));
         assert.ok(online.rows.length > 0 && online.rows.every(stale => stale === 'false'));
         assert.ok(offline.markers.length > 0 && offline.markers.every(stale => stale === 'true'));

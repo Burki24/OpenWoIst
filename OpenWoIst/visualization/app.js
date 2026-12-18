@@ -10,7 +10,7 @@
     const list = byId('object-list');
     const panel = byId('objects');
     const fitButton = byId('fit');
-    const positionStatus = byId('position-status');
+    const positionStatus = byId(options.statePath ? 'position-buttons' : 'position-status');
     const orderMode = byId('order-mode');
     const resetOrder = byId('reset-order');
     const markers = new Map();
@@ -21,6 +21,7 @@
     const saved = viewStore.read();
     let snapshot = bootstrap.state;
     let filter = saved?.filter || '';
+    let positionFilter = '';
     let editingOrder = false;
     let dragged = null;
     let orderRequest = null;
@@ -53,7 +54,22 @@
     positionStatus.setAttribute('aria-label', text('Position status'));
     positionStatus.title = text('Online shows current positions. Offline includes old or missing positions.');
     for (const [value, label] of [['', 'All statuses'], ['online', 'Online'], ['offline', 'Offline']]) {
-        positionStatus.add(new Option(text(label), value));
+        if (options.statePath) {
+            const button = element('button', '', text(value === '' ? 'All' : label));
+            button.type = 'button';
+            button.value = value;
+            button.setAttribute('aria-pressed', String(value === positionFilter));
+            button.addEventListener('click', () => {
+                if (positionFilter === value) return;
+                positionStatus.querySelector('[aria-pressed="true"]').setAttribute('aria-pressed', 'false');
+                button.setAttribute('aria-pressed', 'true');
+                positionFilter = value;
+                render();
+            });
+            positionStatus.append(button);
+        } else {
+            positionStatus.add(new Option(text(label), value));
+        }
     }
     orderMode.textContent = text('Sort objects');
     resetOrder.textContent = text('Alphabetical order');
@@ -317,8 +333,8 @@
         const rowsForSource = visible.flatMap(source => source.objects.map(object => ({
             source, object, stale: !object.location || !source.available || !object.current || now - object.location.timestamp >= snapshot.staleAfter
         })));
-        const offline = positionStatus.value === 'offline';
-        shown = rowsForSource.filter(row => !positionStatus.value || row.stale === offline)
+        const offline = positionFilter === 'offline';
+        shown = rowsForSource.filter(row => !positionFilter || row.stale === offline)
             .sort((a, b) => (ranks.get(a.object.id) ?? ranks.size) - (ranks.get(b.object.id) ?? ranks.size)
                 || a.object.name.localeCompare(b.object.name, lang, {numeric: true}) || a.object.id.localeCompare(b.object.id));
         positionStatus.hidden = rowsForSource.length === 0;
@@ -463,7 +479,12 @@
         render();
         saveView();
     });
-    positionStatus.addEventListener('change', render);
+    if (!options.statePath) {
+        positionStatus.addEventListener('change', () => {
+            positionFilter = positionStatus.value;
+            render();
+        });
+    }
     orderMode.addEventListener('click', () => {
         editingOrder = !editingOrder;
         render();
