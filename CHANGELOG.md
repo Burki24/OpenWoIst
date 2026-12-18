@@ -8,6 +8,7 @@ wird benötigt.
 
 ## Fixes
 
+- Quellen- und Positionsfilter verwenden auch im geöffneten Menü die Farben des Kachel-Skins.
 - In IPSView lassen sich **Alle**, **Online** und **Offline** direkt anklicken.
 - Eine bereits ermittelte Adresse bleibt für die letzte bekannte Position sichtbar.
 - Die Kachel nutzt den Platz über der Karte, wenn der Host den Titel ausblendet.

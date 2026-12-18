@@ -188,6 +188,25 @@ try {
         await resize(288, 189);
         await call('Page.navigate', {url: `http://127.0.0.1:${server.address().port}/host/${mode}`});
         await until(() => inspect('return d.querySelectorAll(".location-marker").length === 28;'), `${mode} marker fixture did not load.`);
+        if (mode === 'tile') {
+            for (const [systemScheme, card, textColor] of [['dark', '255, 255, 255', '0, 0, 0'], ['light', '38, 42, 48', '245, 246, 248']]) {
+                await call('Emulation.setEmulatedMedia', {features: [{name: 'prefers-color-scheme', value: systemScheme}]});
+                const menus = await inspect(`const theme = d.documentElement.style;
+                    theme.setProperty('--card-color', 'rgb(${card})');
+                    theme.setProperty('--content-color', 'rgb(${textColor})');
+                    return ['#source-filter', '#position-status'].map(selector => [...d.querySelector(selector).options].map(option => {
+                        const style = w.getComputedStyle(option);
+                        return [style.backgroundColor, style.color];
+                    }));`);
+                for (const colors of menus) {
+                    assert.ok(colors.length > 1, 'The fixture must expose both native tile menus.');
+                    for (const pair of colors) assert.deepEqual(pair, [`rgb(${card})`, `rgb(${textColor})`]);
+                }
+            }
+            await inspect(`d.documentElement.style.removeProperty('--card-color');
+                d.documentElement.style.removeProperty('--content-color');`);
+            await call('Emulation.setEmulatedMedia', {features: []});
+        }
         const tracker = await inspect(`const marker = d.querySelector('.location-marker[title^="OwnTracks test device"]');
             const row = [...d.querySelectorAll('.object[data-kind="tracker"]')].find(node => node.querySelector('.object-name')?.textContent === 'OwnTracks test device');
             return {title: marker?.title, name: row?.querySelector('.object-name')?.textContent,
