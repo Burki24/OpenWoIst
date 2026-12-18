@@ -32,6 +32,11 @@ trait IPSViewMap
         });
     }
 
+    protected function readObjectOrderBody(): string
+    {
+        return file_get_contents('php://input', false, null, 0, 1025) ?: '';
+    }
+
     private function registerIPSViewMap(): void
     {
         $this->RegisterIPSViewHTMLPageProperties();
@@ -66,12 +71,14 @@ trait IPSViewMap
     {
         $page = $this->mapHookPath() . '/page';
         $state = $this->mapHookPath() . '/state';
-        if (($path !== $page && $path !== $state) || !$this->IsIPSViewHTMLPageEnabled()) {
+        $order = $path === $this->mapHookPath() . '/order';
+        if (($path !== $page && $path !== $state && !$order) || !$this->IsIPSViewHTMLPageEnabled()) {
             $this->SendPlainTextResponse(404, 'Not found.');
             return;
         }
-        if ($method !== 'GET') {
-            header('Allow: GET');
+        $allowed = $order ? 'POST' : 'GET';
+        if ($method !== $allowed) {
+            header('Allow: ' . $allowed);
             $this->SendPlainTextResponse(405, 'Method not allowed.');
             return;
         }
@@ -89,6 +96,14 @@ trait IPSViewMap
         $provided = $_SERVER['HTTP_X_OPENWOIST_TOKEN'] ?? '';
         if (!is_string($provided) || !hash_equals($token, $provided)) {
             $this->SendPlainTextResponse(403, 'Access denied.');
+            return;
+        }
+        if ($order) {
+            if (!$this->changeObjectOrder($this->readObjectOrderBody())) {
+                $this->SendPlainTextResponse(400, 'Invalid object order.');
+                return;
+            }
+            $this->SendResponse(200, 'application/json', $this->EncodeVisualizationHTMLJSON($this->objectOrder()));
             return;
         }
         $snapshot = $this->storedSnapshot();

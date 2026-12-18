@@ -116,6 +116,7 @@ class OpenWoIst extends IPSModuleStrict
             }
             $this->RegisterPropertyInteger('StaleAfter', 900);
             $this->RegisterAttributeString('Snapshot', '');
+            $this->RegisterAttributeString('ObjectOrder', '[]');
             $this->RegisterAttributeInteger('DemoStep', 0);
             $this->RegisterMessage(0, IPS_KERNELMESSAGE);
             $this->RegisterTimer('ReadSources', 0, 'OWIS_Update($_IPS["TARGET"]);');
@@ -240,6 +241,12 @@ class OpenWoIst extends IPSModuleStrict
             if ($this->HandleIPSViewHTMLPageAction($Ident, $Value) || $this->handleVehicleFormAction($Ident, $Value) || $this->handlePajAction($Ident, $Value)) {
                 return;
             }
+            if ($Ident === 'ChangeObjectOrder' && is_string($Value)) {
+                if (!$this->changeObjectOrder($Value)) {
+                    throw new InvalidArgumentException('Invalid object order.');
+                }
+                return;
+            }
             if ($Ident !== 'GetState') {
                 throw new InvalidArgumentException('Unsupported action.');
             }
@@ -291,7 +298,8 @@ class OpenWoIst extends IPSModuleStrict
             'options'      => [
                 ...$this->ResponsiveVisualizationLayoutOptions(!$ipsView),
                 'viewStateKey' => 'OWIS:' . $this->InstanceID . ($ipsView ? ':ipsview' : ''),
-                'statePath'    => $ipsView ? $this->mapHookPath() . '/state' : ''
+                'statePath'    => $ipsView ? $this->mapHookPath() . '/state' : '',
+                'orderPath'    => $ipsView ? $this->mapHookPath() . '/order' : ''
             ],
             'replacements' => [
                 '{{RESPONSIVE_CSS}}' => $this->ResponsiveVisualizationCSS('#openwoist', 'openwoist', true),
@@ -310,8 +318,54 @@ class OpenWoIst extends IPSModuleStrict
             'zones'           => $snapshot['zones'] ?? [],
             'addressProvider' => $snapshot['addressProvider'] ?? '',
             'staleAfter'      => $snapshot['staleAfter'],
+            'objectOrder'     => $this->objectOrder(),
             'presentation'    => $this->mapPresentation($ipsView)
         ];
+    }
+
+    private function objectOrder(): array
+    {
+        $order = json_decode($this->ReadAttributeString('ObjectOrder'), true, 4);
+        return is_array($order) && array_is_list($order) ? $order : [];
+    }
+
+    private function changeObjectOrder(string $json): bool
+    {
+        $operation = strlen($json) <= 1024 ? json_decode($json, true, 4) : null;
+        $reset = $operation === ['reset' => true];
+        if (!$reset && (!is_array($operation) || count($operation) !== 2 || !is_string($operation['object'] ?? null)
+            || !is_string($operation['before'] ?? null) || $operation['object'] === $operation['before'])) {
+            return false;
+        }
+        $lock = 'OpenWoIst.Snapshot.' . $this->InstanceID;
+        if (!IPS_SemaphoreEnter($lock, 1000)) {
+            return false;
+        }
+        try {
+            $snapshot = $this->storedSnapshot();
+            if (($snapshot['scope'] ?? '') !== $this->sourceScope()) {
+                return false;
+            }
+            $order = [];
+            if (!$reset) {
+                $objects = array_merge([], ...array_column($snapshot['sources'], 'objects'));
+                usort($objects, static fn (array $a, array $b): int => strnatcasecmp($a['name'], $b['name']) ?: strcmp($a['id'], $b['id']));
+                $ids = array_column($objects, 'id');
+                if (count($ids) > 4096 || !in_array($operation['object'], $ids, true)
+                    || ($operation['before'] !== '' && !in_array($operation['before'], $ids, true))) {
+                    return false;
+                }
+                $order = array_values(array_unique([...array_intersect($this->objectOrder(), $ids), ...$ids]));
+                $order = array_values(array_diff($order, [$operation['object']]));
+                $index = $operation['before'] === '' ? count($order) : array_search($operation['before'], $order, true);
+                array_splice($order, (int) $index, 0, [$operation['object']]);
+            }
+            $this->WriteAttributeString('ObjectOrder', $this->EncodeVisualizationHTMLJSON($order));
+            $this->UpdateVisualizationValue($this->EncodeVisualizationHTMLJSON($this->visualizationState($snapshot, false)));
+            return true;
+        } finally {
+            IPS_SemaphoreLeave($lock);
+        }
     }
 
     private function locationMaximumAge(): int
@@ -373,9 +427,8 @@ class OpenWoIst extends IPSModuleStrict
             }
             $maxAge = $this->locationMaximumAge();
             $zones = $this->evaluateLocationZones($sources, $previous, $now, $maxAge, $scope);
-            $addressProvider = $this->decorateLocationAddresses($sources, $now, $maxAge);
-            $snapshot = $zones + [
-                'addressProvider' => $addressProvider,
+            $addresses = $this->decorateLocationAddresses($sources, $previous, $now, $maxAge);
+            $snapshot = $zones + $addresses + [
                 'sources'         => $sources,
                 'staleAfter'      => $maxAge,
                 'scope'           => $scope

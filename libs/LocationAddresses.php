@@ -120,9 +120,20 @@ trait LocationAddresses
         return $this->ReverseGeocodingPrecision(($location['isInaccurate'] ?? false) ? null : $location['accuracy']);
     }
 
-    private function decorateLocationAddresses(array &$sources, int $now, int $maxAge): string
+    private function decorateLocationAddresses(array &$sources, array $previous, int $now, int $maxAge): array
     {
         $configuration = $this->addressConfiguration();
+        $addressScope = $configuration === null ? '' : hash('sha256', $this->EncodeVisualizationHTMLJSON($configuration));
+        $saved = [];
+        if ($addressScope !== '' && $addressScope === ($previous['addressScope'] ?? '')) {
+            foreach ($previous['sources'] as $source) {
+                foreach ($source['objects'] as $object) {
+                    if (isset($object['address'])) {
+                        $saved[$object['id']] = $object;
+                    }
+                }
+            }
+        }
         $pending = false;
         foreach ($sources as &$source) {
             foreach ($source['objects'] as &$object) {
@@ -135,7 +146,16 @@ trait LocationAddresses
                 $address = $this->readLocationAddress($configuration, $location, $precision['zoom']);
                 if ($address === null) {
                     $pending = $pending || $this->addressCanBeResolved($source, $object, $now, $maxAge);
-                } elseif ($address !== '') {
+                }
+                if ($address === null || $address === '') {
+                    $last = $saved[$object['id']] ?? null;
+                    if (isset($last['location']) && (float) $last['location']['latitude'] === (float) $location['latitude']
+                        && (float) $last['location']['longitude'] === (float) $location['longitude']
+                        && $this->addressPrecision($last['location'])['zoom'] === $precision['zoom']) {
+                        $address = $last['address'];
+                    }
+                }
+                if ($address !== null && $address !== '') {
                     $object['address'] = $address;
                     $object['addressApproximate'] = $precision['approximate'];
                 }
@@ -151,6 +171,6 @@ trait LocationAddresses
         if ($this->GetTimerInterval('ResolveAddresses') !== $interval) {
             $this->SetTimerInterval('ResolveAddresses', $interval);
         }
-        return $configuration['provider'] ?? '';
+        return ['addressProvider' => $configuration['provider'] ?? '', 'addressScope' => $addressScope];
     }
 }

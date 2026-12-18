@@ -28,8 +28,14 @@
             </section>
             <aside id="objects">
                 <h2 id="objects-label"></h2>
+                <div class="list-tools">
+                    <select id="position-status" hidden></select>
+                    <button id="order-mode" type="button" aria-pressed="false" hidden></button>
+                    <button id="reset-order" type="button" hidden></button>
+                </div>
                 <p id="connection-status" role="status" hidden></p>
                 <p id="source-status" role="status" hidden></p>
+                <p id="order-error" role="status" hidden></p>
                 <p id="empty" hidden></p>
                 <ul id="object-list"></ul>
             </aside>

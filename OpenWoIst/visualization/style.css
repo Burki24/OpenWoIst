@@ -58,6 +58,9 @@
 }
 
 body { background: var(--surface); color: var(--ink); }
+:root:not(.ipsview-mode) #openwoist {
+    padding-top: max(var(--symc-responsive-padding), var(--margin-top, calc(var(--symc-responsive-padding) + var(--symc-tile-header-inset, 0px))));
+}
 [hidden] { display: none !important; }
 button, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -112,6 +115,20 @@ button:disabled { opacity: var(--ipsview-role-disabled-opacity, .55); cursor: de
 #map { height: 100%; background: var(--map-background); }
 #objects { overflow: auto; overscroll-behavior: contain; background: var(--panel); }
 #objects h2 { margin: .75rem .75rem .4rem; font-size: 1rem; color: var(--heading); }
+.list-tools, .order-tools { display: flex; flex-wrap: wrap; gap: .25rem; }
+.list-tools { margin: 0 .45rem .4rem; }
+.list-tools select, .list-tools button, .order-tools button {
+    min-height: 28px;
+    max-width: 100%;
+    padding-inline: .35rem;
+    border: var(--frame-width) solid var(--border);
+    border-radius: var(--control-radius);
+    background: var(--button);
+}
+.list-tools button[aria-pressed="true"] { background: var(--selected); }
+.order-tools { justify-content: flex-end; }
+.order-handle { cursor: grab; }
+#object-list li[data-drop-before] { outline: 1px dashed var(--accent); }
 #objects p { margin: .4rem .75rem .6rem; color: var(--muted); overflow-wrap: anywhere; }
 #objects [role="status"] { border-inline-start: 3px solid var(--warning); padding-inline-start: .5rem; }
 #object-list { list-style: none; margin: 0; padding: 0 .4rem .45rem; }

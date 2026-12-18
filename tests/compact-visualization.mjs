@@ -16,6 +16,7 @@ const motionOption = usePaj ? '--paj-motion-fixtures' : (useMapShare ? '--mapsha
 const motion = JSON.parse(execFileSync('php', ['tests/run.php', motionOption]));
 const motionSelector = '.location-marker[title^="' + motion.initial.name + '"]';
 function withTestSources(state) {
+    state.sources.find(source => source.kind === 'icloud').objects[0].current = false;
     const tracker = state.sources.find(source => source.kind === 'tracker').objects[0];
     tracker.address = '<i>Test City</i>';
     tracker.addressApproximate = true;
@@ -30,6 +31,12 @@ fixture.tile = fixture.tile.replace(/window\.SymconVisualization = (.+);<\/scrip
 });
 const initialIPSViewState = JSON.stringify(withTestSources(JSON.parse(fixture.state)));
 const renderer = readFileSync('libs/helper/maps/vendor/maplibre-gl.js');
+const moveObjects = (operation, items) => {
+    if (operation.reset) return [];
+    const order = items.filter(id => id !== operation.object);
+    order.splice(operation.before ? order.indexOf(operation.before) : order.length, 0, operation.object);
+    return order;
+};
 const observeWheels = html => html.replace('<head>', `<head><script>
     window.testWheels = {map: 0, objects: 0};
     window.addEventListener('wheel', event => {
@@ -38,7 +45,14 @@ const observeWheels = html => html.replace('<head>', `<head><script>
     }, {capture: true, passive: true});
 </script>`);
 const routes = new Map([
-    ['/tile', ['text/html', observeWheels(fixture.tile)]],
+    ['/tile', ['text/html', observeWheels(fixture.tile).replace('<head>', `<head><script>
+        window.requestAction = (action, body) => {
+            if (action !== 'ChangeObjectOrder') return;
+            const ids = [...document.querySelectorAll('.object')].map(button => button.dataset.id);
+            const objectOrder = (${moveObjects})(JSON.parse(body), ids);
+            window.handleMessage({...window.SymconVisualization.state, objectOrder});
+        };
+    </script>`)]],
     ['/ipsview', ['text/html', fixture.frame]],
     [fixture.options.page, ['text/html', observeWheels(fixture.page)]],
     [fixture.options.page.replace('/page', '/assets/maplibre-gl.js'), ['application/javascript', renderer]]
@@ -57,6 +71,23 @@ const server = createServer((request, response) => {
             return;
         }
         response.writeHead(200, {'Content-Type': 'application/json'}).end(fixture.state);
+        return;
+    }
+    if (request.url === fixture.options.page.replace('/page', '/order') && request.method === 'POST') {
+        if (request.headers['x-openwoist-token'] !== fixture.options.token) {
+            response.writeHead(403).end();
+            return;
+        }
+        let body = '';
+        request.on('data', data => { body += data; });
+        request.on('end', () => {
+            const state = JSON.parse(fixture.state);
+            const ids = state.objectOrder.length ? state.objectOrder
+                : state.sources.flatMap(source => source.objects).sort((a, b) => a.name.localeCompare(b.name)).map(object => object.id);
+            state.objectOrder = moveObjects(JSON.parse(body), ids);
+            fixture.state = JSON.stringify(state);
+            response.writeHead(200, {'Content-Type': 'application/json'}).end(JSON.stringify(state.objectOrder));
+        });
         return;
     }
     const route = routes.get(request.url);
@@ -190,6 +221,40 @@ try {
         assert.equal(scrolled.zoomed, unzoomed.zoomed);
         assert.equal(restored.zoomed, unzoomed.zoomed);
 
+        const statusRows = value => inspect(`const select = d.querySelector('#position-status');
+            select.value = ${JSON.stringify(value)}; select.dispatchEvent(new w.Event('change'));
+            return {rows: [...d.querySelectorAll('.object')].map(button => button.dataset.stale),
+                markers: [...d.querySelectorAll('.location-marker')].map(marker => marker.dataset.stale)};`);
+        const offline = await statusRows('offline');
+        const online = await statusRows('online');
+        assert.ok(offline.rows.length > 0 && offline.rows.every(stale => stale === 'true'));
+        assert.ok(online.rows.length > 0 && online.rows.every(stale => stale === 'false'));
+        assert.ok(offline.markers.length > 0 && offline.markers.every(stale => stale === 'true'));
+        assert.ok(online.markers.length > 0 && online.markers.every(stale => stale === 'false'));
+        const all = await statusRows('');
+        assert.equal(all.rows.length, offline.rows.length + online.rows.length);
+        assert.equal(all.markers.length, offline.markers.length + online.markers.length);
+
+        const objectIDs = () => inspect(`return [...d.querySelectorAll('.object')].map(button => button.dataset.id);`);
+        const originalOrder = await objectIDs();
+        await inspect(`d.querySelector('#order-mode').click(); d.querySelector('[data-order-control="down"]').click();`);
+        await until(async () => (await objectIDs())[0] === originalOrder[1], `${mode} must allow moving objects.`);
+        await inspect(`const handle = d.querySelectorAll('[data-order-control="handle"]')[2];
+            const first = d.querySelector('#object-list li');
+            const dataTransfer = new w.DataTransfer();
+            handle.dispatchEvent(new w.DragEvent('dragstart', {dataTransfer}));
+            first.dispatchEvent(new w.DragEvent('drop', {dataTransfer, clientY: first.getBoundingClientRect().top + 1}));`);
+        await until(async () => (await objectIDs())[0] === originalOrder[2], `${mode} must allow drag reordering.`);
+        await inspect(`d.querySelector('#reset-order').click();`);
+        await until(async () => (await objectIDs())[0] === originalOrder[0], `${mode} must restore the alphabetical order.`);
+        await inspect(`d.querySelector('#order-mode').click();`);
+
+        if (mode === 'tile') {
+            await inspect(`d.documentElement.style.setProperty('--margin-top', '0px');`);
+            assert.ok((await geometry()).mapHeight >= compact.mapHeight + 50, 'A hidden title must release the reserved height.');
+            await inspect(`d.documentElement.style.removeProperty('--margin-top');`);
+        }
+
         const motionMarker = () => inspect(`const marker = d.querySelector(${JSON.stringify(motionSelector)});
             return {position: marker.style.transform, color: w.getComputedStyle(marker.querySelector('.symbol')).backgroundColor,
                 count: d.querySelectorAll('.location-marker').length};`);
@@ -213,7 +278,7 @@ try {
             const g = await geometry();
             return g.listTop >= g.mapBottom && g.mapHeight >= 150;
         }, `${mode} must keep the stacked layout at portrait height.`);
-        console.log(`${mode}: ${Math.floor(compact.mapHeight)}px map at 288×189, ${provider} update and independent zoom and scroll passed.`);
+        console.log(`${mode}: ${Math.floor(compact.mapHeight)}px map at 288×189, ${provider} update, zoom, scroll, status filter and ordering passed.`);
     }
 } finally {
     socket?.close();

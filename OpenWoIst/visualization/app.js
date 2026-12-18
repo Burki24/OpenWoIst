@@ -10,6 +10,9 @@
     const list = byId('object-list');
     const panel = byId('objects');
     const fitButton = byId('fit');
+    const positionStatus = byId('position-status');
+    const orderMode = byId('order-mode');
+    const resetOrder = byId('reset-order');
     const markers = new Map();
     const lang = document.documentElement.lang || 'en';
     const relativeTime = new Intl.RelativeTimeFormat(lang, {numeric: 'auto'});
@@ -18,6 +21,10 @@
     const saved = viewStore.read();
     let snapshot = bootstrap.state;
     let filter = saved?.filter || '';
+    let editingOrder = false;
+    let dragged = null;
+    let orderRequest = null;
+    let orderRevision = 0;
     let selected = saved?.selected || null;
     let hasView = Boolean(saved);
     let filterChoices = null;
@@ -43,6 +50,13 @@
     byId('map').setAttribute('aria-label', text('Location map'));
     byId('filter-label').textContent = text('Source');
     byId('objects-label').textContent = text('Objects');
+    positionStatus.setAttribute('aria-label', text('Position status'));
+    positionStatus.title = text('Online shows current positions. Offline includes old or missing positions.');
+    for (const [value, label] of [['', 'All statuses'], ['online', 'Online'], ['offline', 'Offline']]) {
+        positionStatus.add(new Option(text(label), value));
+    }
+    orderMode.textContent = text('Sort objects');
+    resetOrder.textContent = text('Alphabetical order');
     const fitLabel = text('Show all positions');
     fitButton.setAttribute('aria-label', fitLabel);
     byId('fit-label').textContent = fitLabel;
@@ -195,16 +209,122 @@
         byId('filter-control').hidden = sources.length < 2;
     }
 
+    function finishOrderRequest() {
+        window.clearTimeout(orderRequest);
+        orderRequest = null;
+    }
+
+    function orderFailed() {
+        finishOrderRequest();
+        status('order-error', text('Order could not be saved. Please try again.'));
+    }
+
+    async function sendOrder(operation) {
+        if (orderRequest !== null) return;
+        status('order-error', '');
+        const body = JSON.stringify(operation);
+        orderRequest = window.setTimeout(orderFailed, 10000);
+        if (!options.statePath) {
+            try {
+                await window.requestAction('ChangeObjectOrder', body);
+            } catch (_) {
+                orderFailed();
+            }
+            return;
+        }
+        orderRevision++;
+        const abort = new AbortController();
+        const timeout = window.setTimeout(() => abort.abort(), 8000);
+        try {
+            const response = await fetch(options.orderPath, {
+                method: 'POST', headers: {'Content-Type': 'application/json', 'X-OpenWoIst-Token': ipsViewToken},
+                body, cache: 'no-store', credentials: 'omit', redirect: 'error', signal: abort.signal
+            });
+            if (!response.ok) throw new Error('Order unavailable.');
+            const objectOrder = await response.json();
+            if (!ipsViewToken || !Array.isArray(objectOrder)) throw new Error('Order unavailable.');
+            applyState({...snapshot, objectOrder}, true);
+        } catch (_) {
+            orderFailed();
+        } finally {
+            window.clearTimeout(timeout);
+            orderRevision++;
+        }
+    }
+
+    function objectOrderControls(item, index) {
+        const id = shown[index].object.id;
+        const tools = element('div', 'order-tools');
+        const move = direction => {
+            const target = shown[index + direction];
+            if (target) void sendOrder({object: id, before: shown[index + (direction < 0 ? -1 : 2)]?.object.id || ''});
+        };
+        for (const [control, icon, label] of [['handle', '↕', 'Drag to reorder'], ['up', '↑', 'Move up'], ['down', '↓', 'Move down']]) {
+            const button = element('button', control === 'handle' ? 'order-handle' : '', icon);
+            button.type = 'button';
+            button.dataset.id = id;
+            button.dataset.orderControl = control;
+            button.setAttribute('aria-label', text(label));
+            button.title = text(label);
+            if (control === 'handle') {
+                button.draggable = true;
+                button.addEventListener('keydown', event => {
+                    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+                    event.preventDefault();
+                    move(event.key === 'ArrowUp' ? -1 : 1);
+                });
+                button.addEventListener('dragstart', event => {
+                    dragged = id;
+                    event.dataTransfer.effectAllowed = 'move';
+                    event.dataTransfer.setData('text/plain', 'OpenWoIst');
+                });
+                button.addEventListener('dragend', () => { dragged = null; render(); });
+            } else {
+                const direction = control === 'up' ? -1 : 1;
+                button.disabled = !shown[index + direction];
+                button.addEventListener('click', () => move(direction));
+            }
+            tools.append(button);
+        }
+        item.addEventListener('dragover', event => {
+            if (!dragged || dragged === id) return;
+            event.preventDefault();
+            item.dataset.dropBefore = '';
+        });
+        item.addEventListener('dragleave', () => delete item.dataset.dropBefore);
+        item.addEventListener('drop', event => {
+            if (!dragged || dragged === id) return;
+            event.preventDefault();
+            const bounds = item.getBoundingClientRect();
+            const before = event.clientY < bounds.top + bounds.height / 2 ? id : shown[index + 1]?.object.id || '';
+            if (dragged !== before) void sendOrder({object: dragged, before});
+            dragged = null;
+            render();
+        });
+        item.append(tools);
+    }
+
     function render() {
+        if (dragged) return;
         const now = Math.floor(Date.now() / 1000);
         const sources = snapshot.sources;
         const scroll = panel.scrollTop;
-        const focused = list.contains(document.activeElement) ? document.activeElement.dataset.id : null;
+        const focused = list.contains(document.activeElement) ? document.activeElement.dataset : null;
         syncFilter(sources);
         const visible = sources.filter(source => !filter || source.id === filter);
-        shown = visible.flatMap(source => source.objects.map(object => ({
-            source, object, stale: !source.available || !object.current || now - object.location?.timestamp >= snapshot.staleAfter
-        }))).sort((a, b) => a.object.name.localeCompare(b.object.name, lang));
+        const ranks = new Map((snapshot.objectOrder ?? []).map((id, rank) => [id, rank]));
+        const orderAvailable = Boolean(ipsViewToken || typeof window.requestAction === 'function');
+        const rowsForSource = visible.flatMap(source => source.objects.map(object => ({
+            source, object, stale: !object.location || !source.available || !object.current || now - object.location.timestamp >= snapshot.staleAfter
+        })));
+        const offline = positionStatus.value === 'offline';
+        shown = rowsForSource.filter(row => !positionStatus.value || row.stale === offline)
+            .sort((a, b) => (ranks.get(a.object.id) ?? ranks.size) - (ranks.get(b.object.id) ?? ranks.size)
+                || a.object.name.localeCompare(b.object.name, lang, {numeric: true}) || a.object.id.localeCompare(b.object.id));
+        positionStatus.hidden = rowsForSource.length === 0;
+        orderMode.setAttribute('aria-pressed', String(editingOrder));
+        orderMode.hidden = !orderAvailable || (!editingOrder && shown.length < 2);
+        resetOrder.hidden = !editingOrder || ranks.size === 0;
         const credit = shown.some(({object}) => object.address) ? addressCredits[snapshot.addressProvider] : '';
         if (credit !== activeAddressCredit) {
             if (activeAddressCredit) map.attributionControl.removeAttribution(activeAddressCredit);
@@ -221,7 +341,7 @@
 
         const rows = document.createDocumentFragment();
         let restoreFocus = null;
-        for (const row of shown) {
+        for (const [index, row] of shown.entries()) {
             const {source, object, stale} = row;
             const item = document.createElement('li');
             const button = element('button', 'object');
@@ -242,8 +362,12 @@
             if (address) content.append(element('span', 'object-detail location-address', address));
             button.append(symbol, content);
             item.append(button);
+            if (editingOrder && orderAvailable && shown.length > 1) objectOrderControls(item, index);
             rows.append(item);
-            if (object.id === focused) restoreFocus = button;
+            if (object.id === focused?.id) {
+                restoreFocus = [...item.querySelectorAll('[data-order-control]')]
+                    .find(control => control.dataset.orderControl === focused.orderControl && !control.disabled) ?? button;
+            }
         }
         list.replaceChildren(rows);
         restoreFocus?.focus({preventScroll: true});
@@ -260,14 +384,16 @@
         if (vectorController && presentation?.basemap) void vectorController.update(presentation.basemap);
     }
 
-    function applyState(data) {
+    function applyState(data, orderResponse = !options.statePath) {
         if (!Array.isArray(data?.sources) || !Number.isFinite(data.staleAfter)) return false;
+        if (orderResponse && Array.isArray(data.objectOrder)) finishOrderRequest();
         snapshot = data;
         applyPresentation();
         render();
         return true;
     }
 
+    let ipsViewToken = '';
     function connectIPSView() {
         const token = /^#token=([a-f0-9]{64})$/.exec(window.location.hash)?.[1];
         if (!token) {
@@ -280,12 +406,14 @@
             status('connection-status', text('IPSView map access is unavailable.'));
             return;
         }
+        ipsViewToken = token;
         let etag = '';
         let busy = false;
         let timer = null;
         async function poll() {
             if (busy || timer === null || document.hidden) return;
             busy = true;
+            const revision = orderRevision;
             const abort = new AbortController();
             const timeout = window.setTimeout(() => abort.abort(), 8000);
             try {
@@ -295,6 +423,9 @@
                     headers, signal: abort.signal, cache: 'no-store', credentials: 'omit', redirect: 'error'
                 });
                 if (response.status === 403 || response.status === 404) {
+                    ipsViewToken = '';
+                    editingOrder = false;
+                    finishOrderRequest();
                     applyState(bootstrap.state);
                     vectorController?.destroy();
                     vectorController = null;
@@ -306,8 +437,12 @@
                     return;
                 }
                 if (response.status !== 304) {
-                    if (!response.ok || !applyState(await response.json())) throw new Error('Map state unavailable.');
-                    etag = response.headers.get('ETag') || '';
+                    if (!response.ok) throw new Error('Map state unavailable.');
+                    const data = await response.json();
+                    if (revision === orderRevision) {
+                        if (!applyState(data)) throw new Error('Map state unavailable.');
+                        etag = response.headers.get('ETag') || '';
+                    }
                 }
                 status('connection-status', '');
             } catch (_) {
@@ -328,6 +463,12 @@
         render();
         saveView();
     });
+    positionStatus.addEventListener('change', render);
+    orderMode.addEventListener('click', () => {
+        editingOrder = !editingOrder;
+        render();
+    });
+    resetOrder.addEventListener('click', () => void sendOrder({reset: true}));
     fitButton.addEventListener('click', fit);
     map.on('moveend', saveView);
     panel.addEventListener('scroll', saveView);

@@ -8,6 +8,8 @@ wird benötigt.
 
 ## Fixes
 
+- Eine bereits ermittelte Adresse bleibt für die letzte bekannte Position sichtbar.
+- Die Kachel nutzt den Platz über der Karte, wenn der Host den Titel ausblendet.
 - Im Formular lassen sich Garmin-LiveTrack-Einträge über **Hinzufügen** anlegen.
 - OpenWoIst bietet ein einziges Modul für die Karteninstanz an.
 - OpenWoIst-Instanzen lassen sich unter Symcon 9.1 anlegen und konfigurieren.
@@ -24,6 +26,8 @@ wird benötigt.
 
 ## Neu
 
+- Die Objektliste lässt sich in Kachel und IPSView manuell sortieren und nach
+  aktuellem oder veraltetem beziehungsweise fehlendem Standort filtern.
 - Unter **Spenden / Schenkung** öffnet das PayPal-Logo in jeder Instanzkonfiguration die PayPal.Me-Seite des Autors.
 - Unter **Tracker und Standortgeräte → Geofency** lassen sich mehrere Geräte
   auswählen. Die Karte übernimmt die gemeldete Geräteposition bei Ein- und

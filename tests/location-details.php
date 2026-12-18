@@ -6,6 +6,17 @@ final class FixtureAddressMap extends OpenWoIst
 {
     public array $nominatimRequests = [];
     public int $geoapifyRequests = 0;
+    public string $orderBody = '';
+
+    public function clearFixtureCache(): void
+    {
+        $this->ClearReverseGeocodingCache();
+    }
+
+    protected function readObjectOrderBody(): string
+    {
+        return $this->orderBody;
+    }
 
     protected function LoadConfigurationForm(): array
     {
@@ -90,10 +101,31 @@ $state = json_decode($body, true, 64, JSON_THROW_ON_ERROR);
 $tile = tileState($detailsMap);
 check($status === 200 && $state['sources'] === $tile['sources'] && $state['zones'] === $tile['zones'] && !isset($state['zoneStates']), 'IPSView receives the same addresses and zones as the tile without evaluation internals.');
 
+$ids = [$vehicle()['id'], source($detailsMap, 'icloud')['objects'][0]['id']];
+$detailsMap->RequestAction('ChangeObjectOrder', json_encode(['object' => $ids[0], 'before' => $ids[1]], JSON_THROW_ON_ERROR));
+$detailsMap->Update();
+[$orderStatus, $orderedView] = mapRequest($detailsMap, $statePath, token: $access['token']);
+check($orderStatus === 200 && tileState($detailsMap)['objectOrder'] === $ids && json_decode($orderedView, true)['objectOrder'] === $ids, 'Both outputs keep the same manual order after a position refresh.');
+$orderPath = dirname($statePath) . '/order';
+$detailsMap->orderBody = '{"reset":true}';
+check(mapRequest($detailsMap, $orderPath, 'POST')[0] === 403 && tileState($detailsMap)['objectOrder'] === $ids, 'Anonymous viewers cannot reset the order.');
+check(mapRequest($detailsMap, $orderPath, 'GET', $access['token'])[0] === 405, 'Order changes require an explicit POST.');
+$detailsMap->orderBody = '{"object":"unknown","before":""}';
+check(mapRequest($detailsMap, $orderPath, 'POST', $access['token'])[0] === 400 && tileState($detailsMap)['objectOrder'] === $ids, 'Unknown objects cannot change the order.');
+$detailsMap->orderBody = '{"reset":true}';
+check(mapRequest($detailsMap, $orderPath, 'POST', $access['token'])[0] === 200 && tileState($detailsMap)['objectOrder'] === [], 'IPSView can restore alphabetical ordering.');
+
+$knownAddress = $vehicle()['address'];
+$detailsMap->clearFixtureCache();
+$setLocation([]);
+check(!$vehicle()['current'] && ($vehicle()['address'] ?? null) === $knownAddress, 'A retained position keeps its resolved address after the address cache is gone.');
+$setLocation($outside);
+
 IPS_SetProperty($detailsID, 'AddressProvider', 'geoapify');
 IPS_SetProperty($detailsID, 'GeoapifyAPIKey', 'synthetic-private-key');
 IPS_SetProperty($detailsID, 'GeoapifyDailyLimit', 1);
 IPS_ApplyChanges($detailsID);
+check(!isset($vehicle()['address']), 'Changing the address provider discards the previous address.');
 $detailsMap->ResolveAddresses();
 $detailsMap->ResolveAddresses();
 check($detailsMap->geoapifyRequests === 1 && !str_contains($detailsMap->GetVisualizationTile(), 'synthetic-private-key'), 'The Geoapify daily budget is enforced and its key never enters HTML.');

@@ -33,6 +33,12 @@ Der Quellenfilter steuert die sichtbaren Marker und Listeneinträge.
 Kachelzugriff umfasst die Standortdaten aller Quellen, die der Instanz
 zugewiesen sind.
 
+Der Positionsstatus **Online** zeigt Objekte mit einer aktuellen Position.
+**Offline** zeigt Objekte mit veralteter oder fehlender Position. Der Filter
+bewertet die Standortdaten. Über **Sortieren** könnt ihr Objekte ziehen oder
+per Pfeilschaltfläche verschieben. Die Reihenfolge gilt für Kachel und IPSView
+derselben Instanz. **Alphabetisch** setzt sie zurück.
+
 Bei geringer Höhe stehen die Karte und die scrollbare Objektliste nebeneinander.
 Mit **Alle anzeigen** passt die Karte alle sichtbaren Positionen in den Ausschnitt ein.
 
@@ -387,6 +393,9 @@ automatisch aus der Instanz.
 [Smartcar für Škoda](https://smartcar.com/brand/skoda)
 
 ## Adressen und Zonen
+
+Eine bereits ermittelte Adresse bleibt bei einer veralteten Position sichtbar,
+solange sie zum selben Standort und Adressdienst gehört.
 
 Unter **Adressauflösung** kannst du einen eigenen Nominatim-Server oder
 Geoapify auswählen. Bei Nominatim trägst du die Basis-URL ein. Geoapify
