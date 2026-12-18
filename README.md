@@ -30,7 +30,22 @@ direkt als Geräteinstanz auswählen.
 ## Lizenz
 
 Der OpenWoIst-Quellcode steht unter der [PolyForm Noncommercial License 1.0.0](LICENSE).
-Die mitgelieferten Komponenten haben eigene Lizenzhinweise.
-[Symcon ModuleHelper](libs/helper/LICENSE) · [Leaflet](libs/vendor/leaflet/LICENSE) · [MapLibre und Leaflet-Anbindung](libs/helper/maps/vendor/NOTICE.json)
+
+### Mitgelieferte Komponenten
+
+- [Symcon ModuleHelper](libs/helper/LICENSE), MIT.
+- [Leaflet](libs/vendor/leaflet/LICENSE), BSD-2-Clause.
+- [MapLibre GL JS](libs/helper/maps/vendor/MAPLIBRE-LICENSE.txt), BSD-3-Clause,
+  und [MapLibre GL Leaflet](libs/helper/maps/vendor/BRIDGE-LICENSE), ISC.
+- [Urheber- und Lizenzhinweise zu den mitgelieferten IPSView-Schriften](libs/helper/fonts/NOTICE.md).
+
+### Kartendaten und Quellmodule
+
+Grundkarte von [OpenFreeMap](https://openfreemap.org/#attribution) mit dem
+Schema von [OpenMapTiles](https://openmaptiles.org/docs/terminology/attribution/).
+Die Kartendaten stehen unter der Open Database License (ODbL).
+[© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
+
+Separat installierte Symcon-Quellmodule behalten ihre eigenen Lizenzen.
 
 [Änderungsverlauf](CHANGELOG.md)
