@@ -115,6 +115,8 @@
             "Objects": "Objekte",
             "Source": "Quelle",
             "Position status": "Positionsstatus",
+            "Object list width": "Breite der Objektliste",
+            "Drag to resize. Double-click to reset.": "Ziehen zum Verschieben. Doppelklick für die Standardbreite.",
             "All statuses": "Alle",
             "All": "Alle",
             "Online shows current positions. Offline includes old or missing positions.": "Online zeigt aktuelle Positionen. Offline umfasst veraltete oder fehlende Positionen.",

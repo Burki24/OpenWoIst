@@ -84,6 +84,72 @@
         viewStore.write({center: [center.lat, center.lng], zoom: map.getZoom(), selected, popup: false, filter, scroll: panel.scrollTop});
     }
 
+    function setupColumnDivider() {
+        const divider = byId('column-divider');
+        const workspace = divider.parentElement;
+        const storageKey = 'openwoist:list-width:' + options.viewStateKey;
+        const minimum = 25;
+        const maximum = 60;
+        const defaultWidth = 31;
+        const percentage = new Intl.NumberFormat(lang, {style: 'percent'});
+        let listWidth = defaultWidth;
+        let dragStart = null;
+
+        function setWidth(value) {
+            listWidth = Math.max(minimum, Math.min(maximum, Math.round(value)));
+            workspace.style.setProperty('--object-list-width', listWidth + '%');
+            divider.setAttribute('aria-valuenow', String(listWidth));
+            divider.setAttribute('aria-valuetext', percentage.format(listWidth / 100));
+        }
+
+        function rememberWidth() {
+            try {
+                window.localStorage.setItem(storageKey, String(listWidth));
+            } catch (_) { /* Storage restrictions only affect persistence. */ }
+        }
+
+        divider.setAttribute('aria-label', text('Object list width'));
+        divider.setAttribute('aria-valuemin', String(minimum));
+        divider.setAttribute('aria-valuemax', String(maximum));
+        divider.title = text('Drag to resize. Double-click to reset.');
+        try {
+            const savedWidth = Number(window.localStorage.getItem(storageKey));
+            if (savedWidth >= minimum && savedWidth <= maximum) listWidth = savedWidth;
+        } catch (_) { /* Use the default width when storage is unavailable. */ }
+        setWidth(listWidth);
+
+        divider.addEventListener('pointerdown', event => {
+            if (!event.isPrimary || event.button !== 0 || dragStart) return;
+            dragStart = {pointerID: event.pointerId, x: event.clientX, listWidth, workspaceWidth: workspace.clientWidth};
+            divider.focus({preventScroll: true});
+            divider.setPointerCapture(event.pointerId);
+            event.preventDefault();
+        });
+        document.addEventListener('pointermove', event => {
+            if (event.pointerId !== dragStart?.pointerID) return;
+            setWidth(dragStart.listWidth + 100 * (dragStart.x - event.clientX) / dragStart.workspaceWidth);
+        }, true);
+        function finishDrag(event) {
+            if (event.pointerId !== dragStart?.pointerID) return;
+            dragStart = null;
+            rememberWidth();
+        }
+        document.addEventListener('pointerup', finishDrag, true);
+        document.addEventListener('pointercancel', finishDrag, true);
+        divider.addEventListener('lostpointercapture', finishDrag);
+        divider.addEventListener('keydown', event => {
+            const keyWidths = {ArrowLeft: listWidth + 5, ArrowRight: listWidth - 5, Home: minimum, End: maximum};
+            if (!Object.hasOwn(keyWidths, event.key)) return;
+            event.preventDefault();
+            setWidth(keyWidths[event.key]);
+            rememberWidth();
+        });
+        divider.addEventListener('dblclick', () => {
+            setWidth(defaultWidth);
+            rememberWidth();
+        });
+    }
+
     function fit() {
         const points = shown.filter(row => row.object.location).map(row => coordinates(row.object.location));
         const bounds = points.length ? L.latLngBounds(points) : zoneLayer.getBounds();
@@ -493,7 +559,8 @@
     fitButton.addEventListener('click', fit);
     map.on('moveend', saveView);
     panel.addEventListener('scroll', saveView);
-    new ResizeObserver(() => map.invalidateSize({pan: false, debounceMoveend: true})).observe(byId('map'));
+    new ResizeObserver(() => map.invalidateSize({pan: Boolean(options.statePath), debounceMoveend: true})).observe(byId('map'));
+    if (options.statePath) setupColumnDivider();
     applyPresentation();
     render();
     panel.scrollTop = saved?.scroll || 0;

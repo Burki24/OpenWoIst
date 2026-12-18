@@ -177,6 +177,9 @@ try {
                 listBottom:list.bottom, toolbarHeight:toolbar.height};`);
         const point = selector => inspect(`const r = d.querySelector('${selector}').getBoundingClientRect();
             return [Math.round(r.left + r.width * .36), Math.round(r.top + r.height * .45)];`);
+        const divider = () => inspect(`const handle = d.querySelector('#column-divider');
+            return {visible: handle.getClientRects().length > 0, width: d.querySelector('#objects').getBoundingClientRect().width,
+                value: Number(handle.getAttribute('aria-valuenow'))};`);
         const state = () => inspect(`return {zoomed: d.querySelector('.location-marker[data-kind="demo"]').style.transform,
             scroll: d.querySelector('#objects').scrollTop, events: w.testWheels};`);
 
@@ -198,6 +201,7 @@ try {
         const compact = await geometry();
         assert.ok(compact.mapHeight >= 72 && compact.listLeft >= compact.mapRight, `${mode} must give the compact map room beside the list: ${JSON.stringify(compact)}`);
         assert.ok(compact.listBottom <= 189 && compact.toolbarHeight <= 32, `${mode} toolbar and list must fit inside the viewport.`);
+        assert.ok(!(await divider()).visible, `${mode} must keep the original compact column layout.`);
         const mapPoint = await point('#map');
         const listPoint = await point('#objects');
         const before = await state();
@@ -291,6 +295,35 @@ try {
             const g = await geometry();
             return g.listTop >= g.mapBottom && g.mapHeight >= 150;
         }, `${mode} must keep the stacked layout at portrait height.`);
+        assert.ok(!(await divider()).visible, `${mode} must hide the divider when the panels are stacked.`);
+
+        await resize(1024, 600);
+        await until(async () => (await geometry()).listLeft >= (await geometry()).mapRight, `${mode} wide layout did not load.`);
+        const wide = await divider();
+        if (mode === 'ipsview') {
+            assert.ok(wide.visible && wide.value === 31);
+            const [x, y] = await point('#column-divider');
+            await call('Input.dispatchMouseEvent', {type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1});
+            await call('Input.dispatchMouseEvent', {type: 'mouseMoved', x: x - 140, y, buttons: 1});
+            await call('Input.dispatchMouseEvent', {type: 'mouseReleased', x: x - 140, y, button: 'left', clickCount: 1});
+            const moved = await divider();
+            assert.ok(moved.width > wide.width + 100 && moved.value > wide.value,
+                `Dragging must widen the list: ${JSON.stringify({wide, moved})}`);
+            await inspect(`d.querySelector('#column-divider').focus();`);
+            await call('Input.dispatchKeyEvent', {type: 'keyDown', key: 'ArrowRight', code: 'ArrowRight'});
+            await call('Input.dispatchKeyEvent', {type: 'keyUp', key: 'ArrowRight', code: 'ArrowRight'});
+            assert.equal((await divider()).value, moved.value - 5);
+            await inspect(`d.documentElement.dataset.beforeReload = 'true';`);
+            await call('Page.reload');
+            await until(() => inspect(`return !d.documentElement.dataset.beforeReload &&
+                Number(d.querySelector('#column-divider').getAttribute('aria-valuenow')) === ${moved.value - 5};`),
+                'IPSView must restore its last column width after reopening.');
+            await inspect(`d.querySelector('#column-divider').dispatchEvent(new w.MouseEvent('dblclick'));`);
+            assert.deepEqual(await divider(), wide);
+            console.log('ipsview: wide layout divider, keyboard adjustment and stored width passed.');
+        } else {
+            assert.ok(!wide.visible, 'The native tile must keep its original column layout.');
+        }
         console.log(`${mode}: ${Math.floor(compact.mapHeight)}px map at 288×189, ${provider} update, zoom, scroll, status filter and ordering passed.`);
     }
 } finally {

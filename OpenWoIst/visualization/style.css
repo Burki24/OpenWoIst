@@ -103,6 +103,34 @@ button:disabled { opacity: var(--ipsview-role-disabled-opacity, .55); cursor: de
     min-height: 0;
 }
 
+#column-divider { display: none; }
+@media (min-height: 241px) {
+    @container openwoist (min-width: 44rem) {
+        .ipsview-mode .workspace {
+            grid-template-columns: minmax(0, 1fr) 1rem var(--object-list-width, 31%);
+            column-gap: 0;
+        }
+
+        .ipsview-mode #column-divider {
+            display: grid;
+            place-items: center;
+            cursor: col-resize;
+            touch-action: none;
+            user-select: none;
+        }
+
+        #column-divider::before {
+            content: '';
+            inline-size: 3px;
+            block-size: 2rem;
+            border-radius: 2px;
+            background: var(--muted);
+        }
+
+        #column-divider:is(:hover, :focus-visible, :active)::before { background: var(--accent); }
+    }
+}
+
 .map-panel, #objects {
     position: relative;
     min-height: 0;
