@@ -27,7 +27,7 @@ wird benötigt.
 
 ## Neu
 
-- In breiten IPSView-Ansichten lässt sich der Trenner zwischen Karte und Objektliste verschieben.
+- In großen Kacheln und breiten IPSView-Ansichten lässt sich der Trenner zwischen Karte und Objektliste verschieben.
 - Die Objektliste lässt sich in Kachel und IPSView manuell sortieren und nach
   aktuellem oder veraltetem beziehungsweise fehlendem Standort filtern.
 - Unter **Spenden / Schenkung** öffnet das PayPal-Logo in jeder Instanzkonfiguration die PayPal.Me-Seite des Autors.

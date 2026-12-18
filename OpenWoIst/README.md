@@ -41,9 +41,9 @@ verschieben. Die Reihenfolge gilt für Kachel und IPSView
 derselben Instanz. **Alphabetisch** setzt sie zurück.
 
 Bei geringer Höhe stehen die Karte und die scrollbare Objektliste nebeneinander.
-In einer breiten IPSView-Ansicht lässt sich der Trenner ziehen oder mit den
-Pfeiltasten verschieben. Ein Doppelklick stellt die Standardbreite wieder her.
-IPSView merkt sich die Aufteilung lokal für die jeweilige OpenWoIst-Instanz.
+In großen Kacheln und breiten IPSView-Ansichten lässt sich der Trenner ziehen
+oder mit den Pfeiltasten verschieben. Ein Doppelklick stellt die Standardbreite
+wieder her. Die Aufteilung wird lokal je Instanz und Ausgabe gespeichert.
 Mit **Alle anzeigen** passt die Karte alle sichtbaren Positionen in den Ausschnitt ein.
 
 ## Apple-Geräte auswählen

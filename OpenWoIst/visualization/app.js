@@ -9,6 +9,7 @@
     const sourceFilter = byId('source-filter');
     const list = byId('object-list');
     const panel = byId('objects');
+    const divider = byId('column-divider');
     const fitButton = byId('fit');
     const positionStatus = byId(options.statePath ? 'position-buttons' : 'position-status');
     const orderMode = byId('order-mode');
@@ -85,7 +86,6 @@
     }
 
     function setupColumnDivider() {
-        const divider = byId('column-divider');
         const workspace = divider.parentElement;
         const storageKey = 'openwoist:list-width:' + options.viewStateKey;
         const minimum = 25;
@@ -559,8 +559,11 @@
     fitButton.addEventListener('click', fit);
     map.on('moveend', saveView);
     panel.addEventListener('scroll', saveView);
-    new ResizeObserver(() => map.invalidateSize({pan: Boolean(options.statePath), debounceMoveend: true})).observe(byId('map'));
-    if (options.statePath) setupColumnDivider();
+    new ResizeObserver(() => map.invalidateSize({
+        pan: Boolean(options.statePath) || divider.offsetWidth > 0,
+        debounceMoveend: true
+    })).observe(byId('map'));
+    setupColumnDivider();
     applyPresentation();
     render();
     panel.scrollTop = saved?.scroll || 0;

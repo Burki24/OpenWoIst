@@ -106,12 +106,12 @@ button:disabled { opacity: var(--ipsview-role-disabled-opacity, .55); cursor: de
 #column-divider { display: none; }
 @media (min-height: 241px) {
     @container openwoist (min-width: 44rem) {
-        .ipsview-mode .workspace {
+        .workspace {
             grid-template-columns: minmax(0, 1fr) 1rem var(--object-list-width, 31%);
             column-gap: 0;
         }
 
-        .ipsview-mode #column-divider {
+        #column-divider {
             display: grid;
             place-items: center;
             cursor: col-resize;

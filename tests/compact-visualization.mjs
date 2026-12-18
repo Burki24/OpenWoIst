@@ -152,10 +152,12 @@ try {
     await call('Fetch.enable', {patterns: [{urlPattern: 'https://tiles.openfreemap.org/styles/*'}]});
     const resize = (width, height) => call('Emulation.setDeviceMetricsOverride', {width, height, deviceScaleFactor: 1, mobile: false});
     const wheel = (point, deltaY) => call('Input.dispatchMouseEvent', {type: 'mouseWheel', x: point[0], y: point[1], deltaX: 0, deltaY});
+    let tileLayoutKey;
 
     for (const mode of ['tile', 'ipsview']) {
         const html = mode === 'tile' ? fixture.tile : fixture.page;
-        const {translations, state: tileState} = JSON.parse(/window\.SymconVisualization = (.+);<\/script>/.exec(html)[1]);
+        const {translations, state: tileState, options} = JSON.parse(/window\.SymconVisualization = (.+);<\/script>/.exec(html)[1]);
+        if (mode === 'tile') tileLayoutKey = options.viewStateKey;
         fixture.state = initialIPSViewState;
         const expectedAddress = (translations?.['Approximate address'] ?? 'Approximate address') + ' · <i>Test City</i>';
         async function inspect(code) {
@@ -201,7 +203,8 @@ try {
         const compact = await geometry();
         assert.ok(compact.mapHeight >= 72 && compact.listLeft >= compact.mapRight, `${mode} must give the compact map room beside the list: ${JSON.stringify(compact)}`);
         assert.ok(compact.listBottom <= 189 && compact.toolbarHeight <= 32, `${mode} toolbar and list must fit inside the viewport.`);
-        assert.ok(!(await divider()).visible, `${mode} must keep the original compact column layout.`);
+        const compactColumns = await divider();
+        assert.ok(!compactColumns.visible, `${mode} must keep the original compact column layout.`);
         const mapPoint = await point('#map');
         const listPoint = await point('#objects');
         const before = await state();
@@ -298,32 +301,47 @@ try {
         assert.ok(!(await divider()).visible, `${mode} must hide the divider when the panels are stacked.`);
 
         await resize(1024, 600);
-        await until(async () => (await geometry()).listLeft >= (await geometry()).mapRight, `${mode} wide layout did not load.`);
-        const wide = await divider();
+        const wide = await until(async () => {
+            const columns = await divider();
+            return columns?.visible && columns;
+        }, `${mode} must show the divider in the wide layout.`);
+        assert.equal(wide.value, 31, `${mode} must start with its own default width.`);
+        const [x, y] = await point('#column-divider');
+        await call('Input.dispatchMouseEvent', {type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1});
+        await call('Input.dispatchMouseEvent', {type: 'mouseMoved', x: x - 140, y, buttons: 1});
+        await call('Input.dispatchMouseEvent', {type: 'mouseReleased', x: x - 140, y, button: 'left', clickCount: 1});
+        const moved = await divider();
+        assert.ok(moved.width > wide.width + 100 && moved.value > wide.value,
+            `${mode} dragging must widen the list: ${JSON.stringify({wide, moved})}`);
+        await inspect(`d.querySelector('#column-divider').focus();`);
+        const keyPress = async key => {
+            await call('Input.dispatchKeyEvent', {type: 'keyDown', key, code: key});
+            await call('Input.dispatchKeyEvent', {type: 'keyUp', key, code: key});
+        };
+        await keyPress('ArrowRight');
+        assert.equal((await divider()).value, moved.value - 5);
+        await inspect(`d.querySelector('#column-divider').dispatchEvent(new w.MouseEvent('dblclick'));`);
+        assert.deepEqual(await divider(), wide);
+        await keyPress(mode === 'tile' ? 'Home' : 'End');
+        const savedWidth = mode === 'tile' ? 25 : 60;
+        assert.equal((await divider()).value, savedWidth);
+
+        await resize(288, 189);
+        await until(async () => {
+            const columns = await divider();
+            return !columns.visible && Math.abs(columns.width - compactColumns.width) < 1;
+        }, `${mode} compact layout must ignore the saved wide column width.`);
+        await resize(1024, 600);
+        await inspect(`d.documentElement.dataset.beforeReload = 'true';`);
+        await call('Page.reload');
+        await until(() => inspect(`return !d.documentElement.dataset.beforeReload &&
+            Number(d.querySelector('#column-divider').getAttribute('aria-valuenow')) === ${savedWidth};`),
+            `${mode} must restore its last column width after reopening.`);
         if (mode === 'ipsview') {
-            assert.ok(wide.visible && wide.value === 31);
-            const [x, y] = await point('#column-divider');
-            await call('Input.dispatchMouseEvent', {type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1});
-            await call('Input.dispatchMouseEvent', {type: 'mouseMoved', x: x - 140, y, buttons: 1});
-            await call('Input.dispatchMouseEvent', {type: 'mouseReleased', x: x - 140, y, button: 'left', clickCount: 1});
-            const moved = await divider();
-            assert.ok(moved.width > wide.width + 100 && moved.value > wide.value,
-                `Dragging must widen the list: ${JSON.stringify({wide, moved})}`);
-            await inspect(`d.querySelector('#column-divider').focus();`);
-            await call('Input.dispatchKeyEvent', {type: 'keyDown', key: 'ArrowRight', code: 'ArrowRight'});
-            await call('Input.dispatchKeyEvent', {type: 'keyUp', key: 'ArrowRight', code: 'ArrowRight'});
-            assert.equal((await divider()).value, moved.value - 5);
-            await inspect(`d.documentElement.dataset.beforeReload = 'true';`);
-            await call('Page.reload');
-            await until(() => inspect(`return !d.documentElement.dataset.beforeReload &&
-                Number(d.querySelector('#column-divider').getAttribute('aria-valuenow')) === ${moved.value - 5};`),
-                'IPSView must restore its last column width after reopening.');
-            await inspect(`d.querySelector('#column-divider').dispatchEvent(new w.MouseEvent('dblclick'));`);
-            assert.deepEqual(await divider(), wide);
-            console.log('ipsview: wide layout divider, keyboard adjustment and stored width passed.');
-        } else {
-            assert.ok(!wide.visible, 'The native tile must keep its original column layout.');
+            const storedTileWidth = await inspect(`return Number(w.localStorage.getItem(${JSON.stringify('openwoist:list-width:' + tileLayoutKey)}));`);
+            assert.equal(storedTileWidth, 25, 'Changing the IPSView width must preserve the separate tile preference.');
         }
+        console.log(`${mode}: wide layout divider, keyboard adjustment and independent stored width passed.`);
         console.log(`${mode}: ${Math.floor(compact.mapHeight)}px map at 288×189, ${provider} update, zoom, scroll, status filter and ordering passed.`);
     }
 } finally {
