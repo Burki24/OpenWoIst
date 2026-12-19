@@ -34,6 +34,16 @@ trait LocationZones
         if (!is_array($rows) || !array_is_list($rows)) {
             throw new InvalidArgumentException('Invalid zones.');
         }
+        $zones = $this->normalizeLocationZones($rows);
+        $this->ResolveGeofenceZoneSettings($zones, $settings);
+        return [$zones, $settings];
+    }
+
+    private function normalizeLocationZones(array $rows): array
+    {
+        if ($rows === []) {
+            return [];
+        }
         $zones = [];
         foreach ($rows as $index => $row) {
             $zones[] = [
@@ -44,9 +54,7 @@ trait LocationZones
                 'radius'    => $row['radius'] ?? null
             ];
         }
-        $zones = $this->NormalizeGeofenceZones($zones);
-        $this->ResolveGeofenceZoneSettings($zones, $settings);
-        return [$zones, $settings];
+        return $this->NormalizeGeofenceZones($zones);
     }
 
     private function evaluateLocationZones(array &$sources, array $previous, int $now, int $maxAge, string $sourceScope): array

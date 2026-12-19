@@ -28,6 +28,7 @@ wird benötigt.
 
 ## Neu
 
+- Zonen aus iCloud Anwesenheit lassen sich mit Vorschau und Duplikatprüfung übernehmen.
 - In großen Kacheln und breiten IPSView-Ansichten lässt sich der Trenner zwischen Karte und Objektliste verschieben.
 - Die Objektliste lässt sich in Kachel und IPSView manuell sortieren und nach
   aktuellem oder veraltetem beziehungsweise fehlendem Standort filtern.

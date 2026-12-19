@@ -418,6 +418,16 @@ Der Radius jeder Zone muss größer als der Grenzpuffer sein. Veraltete und zu
 ungenaue Positionen oder Positionen ohne gemeldete Genauigkeit ergeben
 **Zone unbestimmt**. Zonenwechsel werden anhand neuer Messungen bestätigt.
 
+Unter **Zonen → Aus iCloud Anwesenheit importieren** wählst du eine vorhandene
+Anwesenheitsinstanz. Die Vorschau zeigt Name, Koordinaten, Radius und Importstatus.
+Wähle die gewünschten Kreise aus und klicke auf **Ausgewählte Zonen hinzufügen**.
+Du kannst weitere Zonen derselben oder einer anderen Anwesenheitsinstanz
+hinzufügen. Mit **Übernehmen** speicherst du die ergänzte Liste.
+
+Identische Kreise und gleichnamige Zonen mit abweichender Geometrie werden
+übersprungen. Bestehende Zonen behalten ihre Reihenfolge. Die kopierten Kreise
+folgen den GPS-Regeln von OpenWoIst.
+
 ## Öffentliche Funktionen
 
 | Funktion | Verhalten |

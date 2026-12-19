@@ -765,6 +765,91 @@
                 },
                 {
                     "type": "ExpansionPanel",
+                    "caption": "Import from iCloud Presence",
+                    "name": "ZoneImport",
+                    "items": [
+                        {
+                            "type": "SelectInstance",
+                            "name": "ZoneImportSource",
+                            "caption": "iCloud Presence instance",
+                            "validModules": [
+                                "{00438FA2-CF5C-45B0-AFF0-A5A5CE66595E}"
+                            ],
+                            "onChange": "IPS_RequestAction($id, 'PreviewICloudZones', json_encode(['instance' => $ZoneImportSource, 'zones' => $Zones, 'buffer' => $ZoneBoundaryBuffer]));"
+                        },
+                        {
+                            "type": "Button",
+                            "caption": "Refresh zone preview",
+                            "onClick": "IPS_RequestAction($id, 'PreviewICloudZones', json_encode(['instance' => $ZoneImportSource, 'zones' => $Zones, 'buffer' => $ZoneBoundaryBuffer]));"
+                        },
+                        {
+                            "type": "Label",
+                            "name": "ZoneImportMessage",
+                            "caption": "Select an iCloud Presence instance."
+                        },
+                        {
+                            "type": "List",
+                            "name": "ZoneImportPreview",
+                            "caption": "Zone import preview",
+                            "loadValuesFromConfiguration": false,
+                            "rowCount": 5,
+                            "add": false,
+                            "delete": false,
+                            "columns": [
+                                {
+                                    "name": "key",
+                                    "caption": "",
+                                    "width": "0px",
+                                    "visible": false,
+                                    "save": true
+                                },
+                                {
+                                    "name": "selected",
+                                    "caption": "Selected",
+                                    "width": "95px",
+                                    "edit": {
+                                        "type": "CheckBox"
+                                    }
+                                },
+                                {
+                                    "name": "name",
+                                    "caption": "Zone name",
+                                    "width": "auto"
+                                },
+                                {
+                                    "name": "latitude",
+                                    "caption": "Latitude",
+                                    "width": "100px"
+                                },
+                                {
+                                    "name": "longitude",
+                                    "caption": "Longitude",
+                                    "width": "100px"
+                                },
+                                {
+                                    "name": "radius",
+                                    "caption": "Radius (m)",
+                                    "width": "90px"
+                                },
+                                {
+                                    "name": "status",
+                                    "caption": "Import status",
+                                    "width": "220px"
+                                }
+                            ],
+                            "values": []
+                        },
+                        {
+                            "type": "Button",
+                            "name": "ZoneImportAdd",
+                            "caption": "Add selected zones",
+                            "enabled": false,
+                            "onClick": "IPS_RequestAction($id, 'AddICloudZones', json_encode(['instance' => $ZoneImportSource, 'zones' => $Zones, 'buffer' => $ZoneBoundaryBuffer, 'selection' => $ZoneImportPreview]));"
+                        }
+                    ]
+                },
+                {
+                    "type": "ExpansionPanel",
                     "caption": "Position quality",
                     "items": [
                         {

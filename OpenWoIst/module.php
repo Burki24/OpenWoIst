@@ -18,6 +18,7 @@ require_once __DIR__ . '/../libs/GarminMapShareClient.php';
 require_once __DIR__ . '/../libs/GarminSources.php';
 require_once __DIR__ . '/../libs/IPSViewMap.php';
 require_once __DIR__ . '/../libs/ICloudDeviceSelection.php';
+require_once __DIR__ . '/../libs/ICloudZoneImport.php';
 require_once __DIR__ . '/../libs/LocationAddresses.php';
 require_once __DIR__ . '/../libs/LocationHttpTransport.php';
 require_once __DIR__ . '/../libs/LocationSnapshot.php';
@@ -45,6 +46,7 @@ use Burki24\SymconModuleHelper\VisualizationThemeConfigurationHelper;
 use OpenWoIst\FressnapfPosition;
 use OpenWoIst\GarminSources;
 use OpenWoIst\ICloudDeviceSelection;
+use OpenWoIst\ICloudZoneImport;
 use OpenWoIst\IPSViewMap;
 use OpenWoIst\LocationAddresses;
 use OpenWoIst\LocationSnapshot;
@@ -73,6 +75,7 @@ class OpenWoIst extends IPSModuleStrict
     use GarminSources;
     use IPSViewMap;
     use ICloudDeviceSelection;
+    use ICloudZoneImport;
     use LocationAddresses;
     use LocationZones;
     use MapColorGuide;
@@ -238,7 +241,8 @@ class OpenWoIst extends IPSModuleStrict
     {
         $this->DebugFlowCall(__FUNCTION__, __LINE__, function () use ($Ident, $Value): void
         {
-            if ($this->HandleIPSViewHTMLPageAction($Ident, $Value) || $this->handleVehicleFormAction($Ident, $Value) || $this->handlePajAction($Ident, $Value)) {
+            if ($this->HandleIPSViewHTMLPageAction($Ident, $Value) || $this->handleVehicleFormAction($Ident, $Value)
+                || $this->handlePajAction($Ident, $Value) || $this->handleICloudZoneImport($Ident, $Value)) {
                 return;
             }
             if ($Ident === 'ChangeObjectOrder' && is_string($Value)) {

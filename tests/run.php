@@ -258,6 +258,7 @@ require __DIR__ . '/source-selection.php';
 require __DIR__ . '/position-presets.php';
 require __DIR__ . '/tracker-sources.php';
 require __DIR__ . '/location-details.php';
+require __DIR__ . '/icloud-zone-import.php';
 require __DIR__ . '/position-panels.php';
 require __DIR__ . '/ips-tesla-sources.php';
 require __DIR__ . '/fiat-uconnect-sources.php';
