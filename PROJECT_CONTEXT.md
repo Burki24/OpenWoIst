@@ -111,6 +111,13 @@ Der Zonenkreis blieb sichtbar, beide Karten blieben geöffnet.
 Der Prüfsummenvergleich bestätigte die unveränderten Zuordnungen und
 das unveränderte Haussteuerungsprofil.
 
+**Zonenimport.** Auf dem Produktivsystem mit OpenWoIst `0.44` (`7b9df6a`)
+erkannte die Vorschau alle zwölf bereits übernommenen iCloud-Zonen. Im
+separaten Formularentwurf ließen sich zwei gleichnamige, unterschiedliche
+Kreise nacheinander importieren. Eine wiederholte Auswahl erzeugte kein
+Duplikat. Die Prüfsummen der gespeicherten Zonen beider Module und des
+Haussteuerungsprofils blieben identisch.
+
 **Tessie.** Der JSON-Import nutzt `drive_state.gps_as_of` als GPS-Messzeit.
 Auf `dev` (`e287475`, Version 0.20) wanderte der Marker mit Testdaten in
 der nativen Kachel und in IPSView Desktop. Ohne GPS-Messzeit blieb der
