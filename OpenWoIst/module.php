@@ -127,6 +127,7 @@ class OpenWoIst extends IPSModuleStrict
             $this->registerPajSources();
             $this->registerLocationAddresses();
             $this->registerLocationZones();
+            $this->RegisterPropertyInteger('ZoneImportSource', 0);
             $this->registerMapDesign();
             $this->registerIPSViewMap();
             $this->SetVisualizationType(1);
@@ -173,6 +174,7 @@ class OpenWoIst extends IPSModuleStrict
             $form = $this->configureDeviceSelection($this->configureVehicleForm($this->LoadConfigurationForm()));
             $form = $this->configureTractiveForm($form);
             $form = $this->configurePositionPanels($form);
+            $form = $this->configureICloudZoneImportForm($form);
             $form['elements'] = $this->SetFormFieldVisibility($form['elements'], ['TractiveSetupRequired'], IPS_GetInstanceListByModuleID(TractivePosition::DEVICE_MODULE) === []);
             $form['elements'] = $this->SetFormFieldVisibility($form['elements'], ['AddressConfigurationError'], $this->ReadPropertyBoolean('EnableAddressResolution') && $this->addressConfiguration() === null);
             $invalidZones = false;

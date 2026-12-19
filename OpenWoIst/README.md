@@ -424,9 +424,10 @@ Wähle die gewünschten Kreise aus und klicke auf **Ausgewählte Zonen hinzufüg
 Du kannst weitere Zonen derselben oder einer anderen Anwesenheitsinstanz
 hinzufügen. Mit **Übernehmen** speicherst du die ergänzte Liste.
 
-Identische Kreise und gleichnamige Zonen mit abweichender Geometrie werden
-übersprungen. Bestehende Zonen behalten ihre Reihenfolge. Die kopierten Kreise
-folgen den GPS-Regeln von OpenWoIst.
+Identische Kreise werden übersprungen. Verschiedene Kreise dürfen denselben
+Namen haben. Bestehende Zonen behalten ihre Reihenfolge. Die kopierten Kreise
+folgen den GPS-Regeln von OpenWoIst. Die Vorschau wird beim Öffnen des Formulars
+für die zuletzt gespeicherte Anwesenheitsinstanz erneut geladen.
 
 ## Öffentliche Funktionen
 

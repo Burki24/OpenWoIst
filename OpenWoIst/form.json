@@ -775,12 +775,18 @@
                             "validModules": [
                                 "{00438FA2-CF5C-45B0-AFF0-A5A5CE66595E}"
                             ],
-                            "onChange": "IPS_RequestAction($id, 'PreviewICloudZones', json_encode(['instance' => $ZoneImportSource, 'zones' => $Zones, 'buffer' => $ZoneBoundaryBuffer]));"
+                            "onChange": [
+                                "$zoneRows = is_iterable($Zones ?? null) ? [...$Zones] : ($Zones ?? null);",
+                                "IPS_RequestAction($id, 'PreviewICloudZones', json_encode(['instance' => $ZoneImportSource ?? 0, 'zones' => $zoneRows, 'buffer' => $ZoneBoundaryBuffer ?? null]));"
+                            ]
                         },
                         {
                             "type": "Button",
                             "caption": "Refresh zone preview",
-                            "onClick": "IPS_RequestAction($id, 'PreviewICloudZones', json_encode(['instance' => $ZoneImportSource, 'zones' => $Zones, 'buffer' => $ZoneBoundaryBuffer]));"
+                            "onClick": [
+                                "$zoneRows = is_iterable($Zones ?? null) ? [...$Zones] : ($Zones ?? null);",
+                                "IPS_RequestAction($id, 'PreviewICloudZones', json_encode(['instance' => $ZoneImportSource ?? 0, 'zones' => $zoneRows, 'buffer' => $ZoneBoundaryBuffer ?? null]));"
+                            ]
                         },
                         {
                             "type": "Label",
@@ -844,7 +850,11 @@
                             "name": "ZoneImportAdd",
                             "caption": "Add selected zones",
                             "enabled": false,
-                            "onClick": "IPS_RequestAction($id, 'AddICloudZones', json_encode(['instance' => $ZoneImportSource, 'zones' => $Zones, 'buffer' => $ZoneBoundaryBuffer, 'selection' => $ZoneImportPreview]));"
+                            "onClick": [
+                                "$zoneRows = is_iterable($Zones ?? null) ? [...$Zones] : ($Zones ?? null);",
+                                "$selection = is_iterable($ZoneImportPreview ?? null) ? [...$ZoneImportPreview] : ($ZoneImportPreview ?? null);",
+                                "IPS_RequestAction($id, 'AddICloudZones', json_encode(['instance' => $ZoneImportSource ?? 0, 'zones' => $zoneRows, 'buffer' => $ZoneBoundaryBuffer ?? null, 'selection' => $selection]));"
+                            ]
                         }
                     ]
                 },

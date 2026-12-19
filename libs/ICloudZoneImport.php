@@ -12,6 +12,37 @@ trait ICloudZoneImport
     private const ICLOUD_PRESENCE_MODULE = '{00438FA2-CF5C-45B0-AFF0-A5A5CE66595E}';
     private const MAX_ZONE_IMPORT_ROWS = 64;
 
+    private function configureICloudZoneImportForm(array $form): array
+    {
+        $sourceID = $this->ReadPropertyInteger('ZoneImportSource');
+        if ($sourceID <= 0) {
+            return $form;
+        }
+        [$preview, $message] = $this->prepareICloudZoneImport(['instance' => $sourceID, 'zones' => $this->ReadPropertyString('Zones')], false);
+        $changes = [
+            'ZoneImportPreview' => ['values' => $preview],
+            'ZoneImportMessage' => ['caption' => $message],
+            'ZoneImportAdd'     => ['enabled' => $this->canAddICloudZones($preview)]
+        ];
+        foreach ($form['elements'] as &$section) {
+            if (($section['name'] ?? '') !== 'ZoneSettings') {
+                continue;
+            }
+            foreach ($section['items'] as &$panel) {
+                if (($panel['name'] ?? '') !== 'ZoneImport') {
+                    continue;
+                }
+                foreach ($panel['items'] as &$field) {
+                    $field = array_replace($field, $changes[$field['name'] ?? ''] ?? []);
+                }
+                unset($field);
+            }
+            unset($panel);
+        }
+        unset($section);
+        return $form;
+    }
+
     private function handleICloudZoneImport(string $action, mixed $value): bool
     {
         if (!in_array($action, ['PreviewICloudZones', 'AddICloudZones'], true)) {
@@ -24,8 +55,13 @@ trait ICloudZoneImport
         }
         $this->UpdateFormField('ZoneImportPreview', 'values', json_encode($preview, JSON_THROW_ON_ERROR));
         $this->UpdateFormField('ZoneImportMessage', 'caption', $this->Translate($message));
-        $this->UpdateFormField('ZoneImportAdd', 'enabled', in_array(true, array_column($preview, 'editable'), true));
+        $this->UpdateFormField('ZoneImportAdd', 'enabled', $this->canAddICloudZones($preview));
         return true;
+    }
+
+    private function canAddICloudZones(array $preview): bool
+    {
+        return in_array(true, array_column($preview, 'editable'), true);
     }
 
     private function prepareICloudZoneImport(array $request, bool $add): array
@@ -34,8 +70,8 @@ trait ICloudZoneImport
         if (!is_int($sourceID) || $sourceID <= 0) {
             return [[], 'Select an iCloud Presence instance.', null];
         }
-        $buffer = $request['buffer'] ?? null;
-        $rows = $this->zoneImportRows($request['zones'] ?? null);
+        $buffer = $request['buffer'] ?? $this->ReadPropertyInteger('ZoneBoundaryBuffer');
+        $rows = $this->zoneImportRows($request['zones'] ?? ($add ? null : $this->ReadPropertyString('Zones')));
         $selected = $this->zoneImportRows($request['selection'] ?? []);
         $invalidTarget = [[], 'Check the current zones and boundary buffer before importing.', null];
         if ($rows === null || $selected === null || !is_int($buffer) || $buffer < 0 || $buffer > 10000) {
@@ -55,7 +91,7 @@ trait ICloudZoneImport
         }
         [$preview, $candidates] = $this->previewICloudZones($sourceID, $source, $existing, $buffer);
         if (!$add) {
-            return [$preview, $candidates === [] ? 'No zones can be added. Check the preview.' : 'Select the zones to add.', null];
+            return [$preview, $candidates === [] ? 'No zones can be added. Check the preview.' : 'Use Add selected zones before applying changes.', null];
         }
         $keys = [];
         foreach ($selected as $row) {
@@ -82,8 +118,8 @@ trait ICloudZoneImport
     private function readICloudPresenceZones(int $sourceID): ?array
     {
         try {
-            if (IPS_InstanceExists($sourceID) && IPS_GetInstance($sourceID)['ModuleInfo']['ModuleID'] === self::ICLOUD_PRESENCE_MODULE) {
-                return $this->zoneImportRows(IPS_GetProperty($sourceID, 'Zones'));
+            if (IPS_InstanceExists($sourceID) && (IPS_GetInstance($sourceID)['ModuleInfo']['ModuleID'] ?? '') === self::ICLOUD_PRESENCE_MODULE) {
+                return $this->zoneImportRows(@IPS_GetProperty($sourceID, 'Zones'));
             }
         } catch (Throwable) {
             // The instance can disappear between checking its module and reading its zones.
@@ -102,10 +138,11 @@ trait ICloudZoneImport
                 [$zone] = $this->normalizeLocationZones([$row]);
                 unset($zone['id']);
                 $item = array_replace($item, $zone);
-                $status = $this->zoneImportConflict($zone, $existing) ?? match (true) {
-                    $zone['radius'] <= $buffer => 'Radius must exceed the boundary buffer.',
-                    $full                      => 'The zone list is full.',
-                    default                    => 'Ready to import'
+                $status = match (true) {
+                    $this->hasSameZoneCircle($zone, $existing) => 'Already present',
+                    $zone['radius'] <= $buffer                 => 'Radius must exceed the boundary buffer.',
+                    $full                                      => 'The zone list is full.',
+                    default                                    => 'Ready to import'
                 };
                 if ($status === 'Ready to import') {
                     $key = hash('sha256', json_encode([$sourceID, $index, $zone], JSON_THROW_ON_ERROR));
@@ -123,16 +160,14 @@ trait ICloudZoneImport
         return [$preview, $candidates];
     }
 
-    private function zoneImportConflict(array $zone, array $existing): ?string
+    private function hasSameZoneCircle(array $zone, array $existing): bool
     {
-        $nameConflict = false;
         foreach ($existing as $other) {
             if (round($zone['latitude'], 6) === round($other['latitude'], 6)
                 && round($zone['longitude'], 6) === round($other['longitude'], 6) && $zone['radius'] === $other['radius']) {
-                return 'Already present';
+                return true;
             }
-            $nameConflict = $nameConflict || preg_match('/\A' . preg_quote($zone['name'], '/') . '\z/iu', $other['name']) === 1;
         }
-        return $nameConflict ? 'Zone name already in use.' : null;
+        return false;
     }
 }
