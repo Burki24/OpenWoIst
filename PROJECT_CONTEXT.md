@@ -240,7 +240,13 @@ Gerätekennungen, Positionsvariablen und IPSView-Zugriff blieben dabei erhalten.
 Der Browsertest deckt eine synthetische Zone mit sieben dichten Markern in
 Kachel und IPSView ab. Die Beschriftung weicht dem Fächer beim Vergrößern der
 Ansicht und beim Mausradzoom aus. Bei Zoomstufe 19 stehen getrennte Geräte
-auf ihren gemeldeten Positionen. Die Live-Abnahme steht aus.
+auf ihren gemeldeten Positionen.
+
+**Produktivabnahme und Store-Beta 0.52 (`ef979977`).** In der nativen Kachel
+und in IPSView Desktop fächerten sich sieben Marker beim Rein- und Rauszoomen
+neu auf. Die Zonenbeschriftung blieb außerhalb des Fächers. Zuordnungen und
+Haussteuerungsprofil blieben unverändert. Im Module Store wurde Beta 0.52
+für Symcon 9.0 und 9.1 als veröffentlicht bestätigt (Release-ID `24652`).
 
 ## Beta-Abnahme von 0.32 am 04.12.2026
 
