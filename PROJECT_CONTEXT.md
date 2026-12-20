@@ -220,7 +220,13 @@ offen. Temporäre Markerwerte wurden vollständig zurückgesetzt.
 Das Auffächern wurde mit nahen und identischen Testpositionen in den
 Browser-Einbettungen für Kachel und IPSView geprüft. Die Fälle decken
 Zoom, Quellenfilter, Positionswechsel und die Gruppenauswahl bei
-288 × 189 px ab. Die Prüfung dieses Stands in den nativen Hosts steht aus.
+288 × 189 px ab.
+
+**Auffächern auf dem Produktivsystem.** In OpenWoIst 0.49 (`9acc3fe`)
+fächerten sich drei synthetische Marker in der nativen Kachel und in IPSView
+Desktop auf. Nach einem Positionswechsel löste sich ein Marker aus der
+Gruppe. Die Testobjekte wurden entfernt, die IPSView-Ansicht wurde bytegenau
+wiederhergestellt. Zuordnungen und Haussteuerungsprofil blieben unverändert.
 
 ## Beta-Abnahme von 0.32 am 04.12.2026
 
