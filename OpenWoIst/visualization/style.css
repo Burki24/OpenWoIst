@@ -188,6 +188,35 @@ button:disabled { opacity: var(--ipsview-role-disabled-opacity, .55); cursor: de
 .location-zone { stroke: var(--accent); fill: var(--accent); }
 .leaflet-openwoist-zone-labels-pane { z-index: 550; pointer-events: none; }
 .location-zone-label { color: var(--ink); background: var(--panel); border-color: var(--border); pointer-events: none; }
+.location-marker-link { stroke: var(--ink); stroke-opacity: .65; }
+.location-marker-group {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    background: var(--panel);
+    color: var(--ink);
+    box-shadow: 0 1px 5px #0008;
+    font: 700 11px / 1 system-ui, sans-serif;
+}
+.location-marker-group[data-selected="true"] { outline: 2px solid var(--accent); outline-offset: 2px; }
+.marker-group-popup .leaflet-popup-content-wrapper,
+.marker-group-popup .leaflet-popup-tip { background: var(--panel); color: var(--ink); }
+.marker-group-popup .leaflet-popup-content { margin: .45rem 1.15rem .45rem .65rem; }
+.marker-group-popup a.leaflet-popup-close-button { color: var(--ink); }
+.marker-group-list { display: grid; }
+.marker-group-list button {
+    min-height: 28px;
+    padding: .2rem .35rem;
+    border: 1px solid transparent;
+    border-radius: var(--control-radius);
+    background: var(--panel);
+    text-align: start;
+    overflow-wrap: anywhere;
+}
+.marker-group-list button:hover,
+.marker-group-list button:focus-visible { background: var(--selected); color: var(--selected-text); }
 
 .symbol {
     display: block;

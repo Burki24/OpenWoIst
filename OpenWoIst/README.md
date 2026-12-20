@@ -45,6 +45,10 @@ In großen Kacheln und breiten IPSView-Ansichten lässt sich der Trenner ziehen
 oder mit den Pfeiltasten verschieben. Ein Doppelklick stellt die Standardbreite
 wieder her. Die Aufteilung wird lokal je Instanz und Ausgabe gespeichert.
 Mit **Alle anzeigen** passt die Karte alle sichtbaren Positionen in den Ausschnitt ein.
+Überlappende Marker fächern sich automatisch auf. Linien zeigen zu den
+gemeldeten Positionen. Bei vielen überlappenden Markern oder wenig Platz
+öffnet der Zähler eine Liste der betroffenen Objekte. Beim Zoomen, Filtern
+und nach Positionsmeldungen passt sich die Darstellung an.
 
 ## Apple-Geräte auswählen
 

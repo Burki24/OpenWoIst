@@ -15,7 +15,9 @@
     const orderMode = byId('order-mode');
     const resetOrder = byId('reset-order');
     const markers = new Map();
+    const markerGroups = new Map();
     const lang = document.documentElement.lang || 'en';
+    const numberFormat = new Intl.NumberFormat(lang);
     const relativeTime = new Intl.RelativeTimeFormat(lang, {numeric: 'auto'});
     const absoluteTime = new Intl.DateTimeFormat(lang, {dateStyle: 'medium', timeStyle: 'short'});
     const viewStore = window.SymconOpenFreeMap.createViewState(options.viewStateKey, window);
@@ -41,6 +43,7 @@
     const zoneLabelPane = 'openwoist-zone-labels';
     map.createPane(zoneLabelPane);
     const zoneLayer = L.featureGroup().addTo(map);
+    const markerLinks = L.layerGroup().addTo(map);
     const markerLayer = L.layerGroup().addTo(map);
     const addressCredits = {
         nominatim: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>',
@@ -304,8 +307,6 @@
                 marker = L.marker(point, {icon: markerIcon, autoPanOnFocus: false}).addTo(markerLayer);
                 marker.on('click', () => selectObject(id, false));
                 markers.set(id, marker);
-            } else if (!marker.getLatLng().equals(point, 0)) {
-                marker.setLatLng(point);
             }
             if (marker.options.icon !== markerIcon) marker.setIcon(markerIcon);
             const node = marker.getElement();
@@ -322,6 +323,169 @@
             if (active.has(id)) continue;
             markerLayer.removeLayer(marker);
             markers.delete(id);
+        }
+        syncMarkerPositions();
+    }
+
+    function markerPointsOverlap(first, second, spacing) {
+        return Math.abs(first.x - second.x) < spacing && Math.abs(first.y - second.y) < spacing;
+    }
+
+    function overlappingGroups(points, spacing) {
+        const remaining = new Set(points);
+        const groups = [];
+        for (const first of remaining) {
+            const members = [first];
+            remaining.delete(first);
+            for (const member of members) {
+                for (const other of remaining) {
+                    if (markerPointsOverlap(member.point, other.point, spacing)) {
+                        members.push(other);
+                        remaining.delete(other);
+                    }
+                }
+            }
+            const center = members.reduce((sum, member) => sum.add(member.point), L.point(0, 0)).divideBy(members.length);
+            const anchor = members.reduce((closest, member) =>
+                member.point.distanceTo(center) < closest.point.distanceTo(center) ? member : closest);
+            groups.push({members, anchor, center});
+        }
+        return groups;
+    }
+
+    function fanPositions(group, viewport, spacing, occupied) {
+        const count = group.members.length;
+        const inset = markerSize / 2 + 5;
+        const columnsThatFit = Math.floor((viewport.x - 2 * inset) / spacing) + 1;
+        const rowsThatFit = Math.floor((viewport.y - 2 * inset) / spacing) + 1;
+        if (columnsThatFit < 1 || rowsThatFit < 1 || count > columnsThatFit * rowsThatFit) return null;
+        const radius = count === 2 ? spacing / 2 : spacing * Math.SQRT2 / (2 * Math.sin(Math.PI / count));
+        const circle = group.members.map((_, index) => {
+            const angle = 2 * Math.PI * index / count - (count === 2 ? Math.PI : Math.PI / 2);
+            return L.point(radius * Math.cos(angle), radius * Math.sin(angle));
+        });
+        const layouts = [circle];
+        const fewestColumns = Math.ceil(count / rowsThatFit);
+        const mostColumns = Math.min(count, columnsThatFit);
+        const balancedColumns = Math.min(mostColumns, Math.max(fewestColumns, Math.ceil(Math.sqrt(count))));
+        for (const columns of new Set([balancedColumns, mostColumns, fewestColumns])) {
+            layouts.push(group.members.map((_, index) => L.point(index % columns * spacing, Math.floor(index / columns) * spacing)));
+        }
+        const obstacles = [...occupied];
+        for (const layout of layouts) {
+            const bounds = L.bounds(layout);
+            const size = bounds.getSize();
+            if (size.x + 2 * inset > viewport.x || size.y + 2 * inset > viewport.y) continue;
+            const midpoint = bounds.getCenter();
+            const origin = L.point(
+                Math.max(inset - bounds.min.x, Math.min(group.center.x - midpoint.x, viewport.x - inset - bounds.max.x)),
+                Math.max(inset - bounds.min.y, Math.min(group.center.y - midpoint.y, viewport.y - inset - bounds.max.y))
+            );
+            const positions = layout.map(offset => origin.add(offset).round());
+            if (positions.every(point => !obstacles.some(other => markerPointsOverlap(point, other, spacing)))) return positions;
+        }
+        return null;
+    }
+
+    function showMarkerGroup(group, viewport) {
+        const key = JSON.stringify(group.members.map(member => member.id));
+        let entry = markerGroups.get(key);
+        const insetX = Math.min(20, viewport.x / 2);
+        const insetY = Math.min(20, viewport.y / 2);
+        const {x, y} = group.anchor.point;
+        const center = L.point(Math.max(insetX, Math.min(x, viewport.x - insetX)),
+            Math.max(insetY, Math.min(y, viewport.y - insetY)));
+        const location = map.containerPointToLatLng(center);
+        if (!entry) {
+            const label = numberFormat.format(group.members.length);
+            const icon = L.divIcon({className: 'location-marker-group', html: element('span', '', label),
+                iconSize: [30, 30], iconAnchor: [15, 15]});
+            const marker = L.marker(location, {icon, autoPanOnFocus: false, zIndexOffset: 500}).addTo(markerLayer);
+            const description = text('%d overlapping positions').replace('%d', label);
+            marker.getElement().setAttribute('aria-label', description);
+            marker.getElement().setAttribute('aria-expanded', 'false');
+            marker.getElement().title = description;
+            marker.bindPopup(element('div', 'marker-group-list'), {className: 'marker-group-popup', maxWidth: 220});
+            marker.on('popupopen popupclose', event => {
+                const open = event.type === 'popupopen';
+                marker.getElement()?.setAttribute('aria-expanded', String(open));
+                if (open) event.popup.getElement()?.querySelector('.marker-group-list button')?.focus({preventScroll: true});
+            });
+            entry = {marker, labels: ''};
+            markerGroups.set(key, entry);
+        }
+        const {marker} = entry;
+        if (!marker.getLatLng().equals(location, 0)) marker.setLatLng(location);
+        const popup = marker.getPopup();
+        const maxHeight = Math.max(24, Math.min(180, viewport.y - 54));
+        const labels = JSON.stringify(group.members.map(member => member.name));
+        const changedHeight = popup.options.maxHeight !== maxHeight;
+        popup.options.maxHeight = maxHeight;
+        if (entry.labels !== labels) {
+            entry.labels = labels;
+            const content = element('div', 'marker-group-list');
+            for (const member of group.members) {
+                const button = element('button', '', member.name);
+                button.type = 'button';
+                button.addEventListener('click', () => {
+                    marker.closePopup();
+                    selectObject(member.id, false);
+                    marker.getElement()?.focus({preventScroll: true});
+                });
+                content.append(button);
+            }
+            marker.setPopupContent(content);
+        } else if (changedHeight && marker.isPopupOpen()) {
+            popup.update();
+        }
+        marker.getElement().dataset.selected = String(group.members.some(member => member.id === selected));
+        return {key, center};
+    }
+
+    function syncMarkerPositions() {
+        const viewport = map.getSize();
+        const spacing = Math.max(30, markerSize + 8);
+        const points = shown.filter(({object}) => markers.has(object.id)).map(({object}) => {
+            const location = coordinates(object.location);
+            return {id: object.id, name: object.name, location, point: map.latLngToContainerPoint(location)};
+        }).sort((a, b) => a.id.localeCompare(b.id));
+        const visible = points.filter(({point}) => point.x >= -spacing && point.x <= viewport.x + spacing
+            && point.y >= -spacing && point.y <= viewport.y + spacing);
+        const groups = overlappingGroups(visible, spacing);
+        const occupied = new Set(groups.map(group => group.anchor.point));
+        const displaced = new Map();
+        const grouped = new Set();
+        const activeGroups = new Set();
+        for (const group of groups) {
+            if (group.members.length === 1) continue;
+            occupied.delete(group.anchor.point);
+            const positions = fanPositions(group, viewport, spacing, occupied);
+            if (positions) {
+                group.members.forEach((member, index) => displaced.set(member.id, positions[index]));
+                positions.forEach(point => occupied.add(point));
+            } else {
+                const summary = showMarkerGroup(group, viewport);
+                activeGroups.add(summary.key);
+                group.members.forEach(member => grouped.add(member.id));
+                occupied.add(summary.center);
+            }
+        }
+        for (const [key, {marker}] of markerGroups) {
+            if (activeGroups.has(key)) continue;
+            markerLayer.removeLayer(marker);
+            markerGroups.delete(key);
+        }
+        markerLinks.clearLayers();
+        for (const {id, location, point} of points) {
+            const marker = markers.get(id);
+            const destination = displaced.get(id);
+            const spread = destination && !destination.equals(point);
+            const displayLocation = spread ? map.containerPointToLatLng(destination) : location;
+            if (!marker.getLatLng().equals(displayLocation, 0)) marker.setLatLng(displayLocation);
+            marker.getElement().hidden = grouped.has(id);
+            if (spread) {
+                L.polyline([location, displayLocation], {className: 'location-marker-link', weight: 1.5, interactive: false}).addTo(markerLinks);
+            }
         }
     }
 
@@ -615,7 +779,10 @@
     });
     resetOrder.addEventListener('click', () => void sendOrder({reset: true}));
     fitButton.addEventListener('click', fit);
-    map.on('moveend', saveView);
+    map.on('moveend', () => {
+        syncMarkerPositions();
+        saveView();
+    });
     panel.addEventListener('scroll', saveView);
     new ResizeObserver(() => map.invalidateSize({
         pan: Boolean(options.statePath) || divider.offsetWidth > 0,

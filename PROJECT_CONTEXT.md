@@ -217,6 +217,11 @@ Benutzer Kürzel, Autosymbol und gestrichelte Ränder in IPSView Desktop
 bestätigt. 42 px waren ihm dort zu klein. Die native Kachelabnahme blieb
 offen. Temporäre Markerwerte wurden vollständig zurückgesetzt.
 
+Das Auffächern wurde mit nahen und identischen Testpositionen in den
+Browser-Einbettungen für Kachel und IPSView geprüft. Die Fälle decken
+Zoom, Quellenfilter, Positionswechsel und die Gruppenauswahl bei
+288 × 189 px ab. Die Prüfung dieses Stands in den nativen Hosts steht aus.
+
 ## Beta-Abnahme von 0.32 am 04.12.2026
 
 - `bcaa035` ließ sich über die Modulverwaltung auf einem frischen Symcon 9.0

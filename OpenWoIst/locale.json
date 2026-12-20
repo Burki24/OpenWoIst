@@ -144,6 +144,7 @@
             "Order could not be saved. Please try again.": "Die Reihenfolge konnte nicht gespeichert werden. Bitte versuche es erneut.",
             "All sources": "Alle Quellen",
             "Show all positions": "Alle Positionen anzeigen",
+            "%d overlapping positions": "%d überlappende Positionen",
             "Show all": "Alle anzeigen",
             "No location sources configured.": "Keine Standortquellen eingerichtet.",
             "No objects in this view.": "Keine Objekte in dieser Ansicht.",

@@ -10,6 +10,7 @@ wird benötigt.
 
 - Kartenmarker können je Gerät ein Kürzel oder ein Symbol anzeigen.
 - Kachel- und IPSView-Designer bieten jeweils eine eigene Markergröße bis 96 Pixel und einen gestrichelten Rand für alle letzten bekannten Positionen.
+- Überlappende Marker fächern sich in Kachel und IPSView automatisch auf. Bei zu wenig Platz sind die Objekte über einen Zähler auswählbar.
 
 ## Fixes
 

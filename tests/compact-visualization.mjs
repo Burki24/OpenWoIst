@@ -233,7 +233,7 @@ try {
                 const initials = tracker.querySelector('.marker-initials');
                 return {initials: initials.textContent, initialsInk: w.getComputedStyle(initials).color,
                     icon: demo.querySelector('svg')?.parentElement.dataset.icon,
-                    size: demo.getBoundingClientRect().width, anchor: Number.parseFloat(demo.style.marginLeft),
+                    size: Number.parseFloat(demo.style.width), anchor: Number.parseFloat(demo.style.marginLeft),
                     staleBorder: w.getComputedStyle(stale.querySelector('.symbol')).borderTopStyle};`);
             const size = mode === 'tile' ? 34 : 26;
             assert.deepEqual(markers, {initials: 'ÄB3', initialsInk: 'rgb(255, 255, 255)', icon: 'car', size,
@@ -336,7 +336,7 @@ try {
         assert.equal(beforeMotion.color, usePaj ? 'rgb(18, 52, 86)' : 'rgb(85, 138, 204)');
         const updatedMarker = await inspect(`const marker = d.querySelector('.location-marker[title^="OwnTracks test device"]');
             const label = marker.querySelector('.marker-initials');
-            return {text: label.textContent, ink: w.getComputedStyle(label).color, size: marker.getBoundingClientRect().width};`);
+            return {text: label.textContent, ink: w.getComputedStyle(label).color, size: Number.parseFloat(marker.style.width)};`);
         assert.deepEqual(updatedMarker, {text: 'CD', ink: 'rgb(0, 0, 0)', size: enlargedSize});
 
         await inspect('d.querySelector("#fit").click();');
@@ -397,6 +397,83 @@ try {
         }
         console.log(`${mode}: wide layout divider, keyboard adjustment and independent stored width passed.`);
         console.log(`${mode}: ${Math.floor(compact.mapHeight)}px map at 288×189, ${provider} update, zoom, scroll, status filter and ordering passed.`);
+
+        const layout = () => inspect(`return {
+            markers: [...d.querySelectorAll('.location-marker:not([hidden])')].map(marker => {
+                const {left, top, width, height} = marker.getBoundingClientRect();
+                return {left, top, width, height};
+            }),
+            lines: d.querySelectorAll('path.location-marker-link').length,
+            groups: [...d.querySelectorAll('.location-marker-group')].map(group => group.textContent)
+        };`);
+        const layoutState = structuredClone(mode === 'tile' ? tileState : JSON.parse(initialIPSViewState));
+        layoutState.presentation.markerSize = 34;
+        const timestamp = Math.floor(Date.now() / 1000);
+        const sourceAt = (index, longitude) => ({
+            id: 'fan-source-' + index, kind: 'tracker', name: 'Test source ' + index, available: true,
+            objects: [{id: 'fan-' + index, name: 'Test marker ' + index, current: true,
+                location: {latitude: 52.51, longitude, timestamp}}]
+        });
+        const updateLayout = async sources => {
+            layoutState.sources = sources;
+            if (mode === 'tile') {
+                await inspect(`w.handleMessage(${JSON.stringify(layoutState)});`);
+            } else {
+                fixture.state = JSON.stringify(layoutState);
+            }
+            await until(() => inspect(`return d.querySelectorAll('.object').length === ${sources.length};`), `${mode} did not receive the overlap fixture.`);
+        };
+        const nearby = [sourceAt(0, 13.41), sourceAt(1, 13.4103), sourceAt(2, 13.4106)];
+        await updateLayout(nearby);
+        await inspect('d.querySelector("#fit").click();');
+        const fanned = await until(async () => {
+            const result = await layout();
+            return result.markers.length === 3 && result.lines === 3 && result.groups.length === 0 && result;
+        }, `${mode} must automatically fan out nearly coincident markers.`);
+        assert.ok(fanned.markers.every((marker, index) => marker.width === 34 && !fanned.markers.slice(index + 1).some(other =>
+            Math.abs(marker.left - other.left) < marker.width && Math.abs(marker.top - other.top) < marker.height)));
+
+        await inspect('d.querySelector(\'.location-marker[aria-label="Test marker 1"]\').click();');
+        assert.equal(await inspect('return d.querySelector(\'.object[data-id="fan-1"]\').getAttribute("aria-pressed");'), 'true');
+        const filterFixture = value => inspect(`const control = d.querySelector('#source-filter');
+            control.value = ${JSON.stringify(value)}; control.dispatchEvent(new Event('change'));`);
+        await filterFixture('fan-source-0');
+        assert.deepEqual(await layout().then(result => [result.markers.length, result.lines, result.groups.length]), [1, 0, 0]);
+        await filterFixture('');
+        assert.equal((await layout()).lines, 3);
+
+        await updateLayout([nearby[0], nearby[1], sourceAt(2, 13.413)]);
+        await until(async () => (await layout()).lines === 2, `${mode} must return a moved object to its reported position.`);
+        assert.equal(await inspect('return d.querySelector(\'.object[data-id="fan-1"]\').getAttribute("aria-pressed");'), 'true');
+        for (let step = 0; step < 4; step++) {
+            await inspect('d.querySelector(".leaflet-control-zoom-in").click();');
+            await delay(320);
+        }
+        await until(async () => (await layout()).lines === 0, `${mode} must unfold nearby positions into their real positions at a higher zoom.`);
+
+        const coincident = Array.from({length: 7}, (_, index) => sourceAt(index, 13.41));
+        await updateLayout(coincident);
+        await inspect('d.querySelector("#fit").click();');
+        assert.deepEqual(await layout().then(result => [result.markers.length, result.groups.length]), [7, 0],
+            `${mode} must also show a bigger group when the view has room.`);
+
+        await resize(288, 189);
+        layoutState.presentation.markerSize = 80;
+        await updateLayout(coincident);
+        await until(async () => (await layout()).groups[0] === '7', `${mode} must offer a group list when large markers cannot fit in a compact map.`);
+        assert.deepEqual(await layout(), {markers: [], lines: 0, groups: ['7']});
+        await inspect('d.querySelector(".location-marker-group").click();');
+        const names = await inspect(`return [...d.querySelectorAll('.marker-group-list button')].map(button => button.textContent);`);
+        assert.deepEqual(names, coincident.map(source => source.objects[0].name));
+        assert.equal(await inspect('return d.activeElement.textContent;'), coincident[0].objects[0].name);
+        await inspect('d.querySelectorAll(".marker-group-list button")[6].click();');
+        assert.equal(await inspect('return d.querySelector(\'.object[data-id="fan-6"]\').getAttribute("aria-pressed");'), 'true');
+
+        await updateLayout(coincident.slice(0, 3));
+        await inspect('d.querySelector("#fit").click();');
+        await until(async () => (await layout()).groups[0] === '3', `${mode} must update the group count after removing positions.`);
+        assert.equal((await layout()).markers.length, 0);
+        console.log(`${mode}: automatic fan-out, zoom, filtering, position updates and compact group selection passed.`);
     }
     assert.deepEqual(interceptionErrors, [], 'Unexpected errors while serving the test map style.');
 } finally {
