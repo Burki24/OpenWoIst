@@ -521,6 +521,66 @@ try {
             assert.deepEqual(styles, expected);
         }
         console.log(`${mode}: 4 × 3 at 36 px with attribution in both skins, wrapping and all three border modes passed.`);
+
+        await resize(780, 560);
+        layoutState.zones = [{name: 'Synthetische Testzone', latitude: 52.51, longitude: 13.41, radius: 90}];
+        const zoneCluster = [3, 0, -3, 2, -2, 1, -1].map((step, index) => sourceAt(index, 13.41 + step * .00011));
+        await updateLayout(zoneCluster);
+        await until(() => inspect(`return d.querySelector('.location-zone-label')?.textContent === 'Synthetische Testzone';`),
+            `${mode} must show the test zone.`);
+        await inspect(`w.testMarkerMap.setView([52.51, 13.41], 15, {animate: false});`);
+        const zoneOutsideFan = () => inspect(`const label = d.querySelector('.location-zone-label');
+            if (w.getComputedStyle(label).visibility === 'hidden') return false;
+            const rect = label.getBoundingClientRect();
+            const objects = [...d.querySelectorAll('.location-marker:not([hidden]), .location-marker-group, path.location-marker-link')];
+            if (objects.length < 7) return false;
+            const parts = objects.map(node => node.getBoundingClientRect());
+            return rect.right <= Math.min(...parts.map(part => part.left)) || rect.left >= Math.max(...parts.map(part => part.right))
+                || rect.bottom <= Math.min(...parts.map(part => part.top)) || rect.top >= Math.max(...parts.map(part => part.bottom));`);
+        assert.ok(await zoneOutsideFan(), `${mode} must place the zone name outside the marker fan and its connection lines.`);
+        const mapWidth = await inspect(`return w.testMarkerMap.getSize().x;`);
+        await resize(910, 610);
+        await until(() => inspect(`return w.testMarkerMap.getSize().x > ${mapWidth};`), `${mode} must resize its map.`);
+        assert.ok(await zoneOutsideFan(), `${mode} must keep the zone label clear after enlarging the map frame.`);
+        const center = await inspect(`const rect = d.querySelector('#map').getBoundingClientRect();
+            return [rect.left + rect.width / 2, rect.top + rect.height / 2];`);
+        for (const [direction, comparison] of [[-120, '>'], [120, '<']]) {
+            const zoom = await inspect(`const map = w.testMarkerMap;
+                w.linesDuringZoom = null;
+                w.zoomSettled = false;
+                map.once('zoomanim', () => { w.linesDuringZoom = d.querySelectorAll('path.location-marker-link').length; });
+                map.once('moveend', () => { w.zoomSettled = true; });
+                return map.getZoom();`);
+            await wheel(center, direction);
+            await until(() => inspect(`return w.zoomSettled && w.testMarkerMap.getZoom() ${comparison} ${zoom};`), `${mode} must complete a wheel zoom.`);
+            assert.equal(await inspect('return w.linesDuringZoom;'), 0, `${mode} must not stretch fan lines during an animated zoom.`);
+            assert.equal((await layout()).markers.length, 7);
+            assert.ok(await zoneOutsideFan(), `${mode} must relayout the zone label after zooming.`);
+        }
+        const partlySeparated = [-6, -1.5, 0, -.5, .4, 1, 6].map((step, index) => sourceAt(index, 13.41 + step * .00011));
+        partlySeparated[0].objects[0].name = 'Separated marker';
+        await updateLayout(partlySeparated);
+        await until(() => inspect(`return Boolean(d.querySelector('.location-marker[aria-label="Separated marker"]'));`),
+            `${mode} must receive the separated positions.`);
+        await inspect(`w.testMarkerMap.setView([52.51, 13.41], 19, {animate: false});`);
+        await until(async () => {
+            const result = await layout();
+            return result.markers.length === 7 && result.lines >= 2 && result.lines < 7;
+        }, `${mode} must separate the outer devices from the fan at maximum zoom.`);
+        assert.ok(await inspect(`const map = w.testMarkerMap;
+            const reported = ${JSON.stringify(partlySeparated.map(source => source.objects[0].location))};
+            const origins = reported.map(location => map.latLngToContainerPoint([location.latitude, location.longitude]));
+            const actual = [];
+            const links = [];
+            map.eachLayer(layer => {
+                if (layer.options?.className === 'location-marker-link') links.push(layer.getLatLngs().map(point => map.latLngToContainerPoint(point)));
+                if (layer.getElement?.()?.matches('.location-marker:not([hidden])')) actual.push(map.latLngToContainerPoint(layer.getLatLng()));
+            });
+            const near = (a, b) => a.distanceTo(b) <= 1;
+            return [0, 6].every(index => actual.some(point => near(point, origins[index])) && links.every(([start]) => !near(start, origins[index])))
+                && links.every(([start, end]) => origins.some(point => near(start, point)) && actual.some(point => near(end, point)));`),
+        `${mode} must link each displaced marker to a real position and leave separated markers at their reported coordinates.`);
+        console.log(`${mode}: zone label stays clear of the expanded markers and wheel zoom rebuilds the fan.`);
     }
     assert.deepEqual(interceptionErrors, [], 'Unexpected errors while serving the test map style.');
 } finally {

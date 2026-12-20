@@ -18,7 +18,7 @@ wird benötigt.
 
 - Aufgefächerte Marker und Gruppenzähler halten den Kartennachweis frei.
 - Tractive-Marker verwenden den in OpenWoIst eingetragenen Haustiernamen.
-- Zonenbeschriftungen überdecken keine Gerätemarker mehr.
+- Zonenbeschriftungen weichen Gerätemarkern und ihren Verbindungslinien aus. Beim Zoomen wird das Auffächern für den neuen Maßstab berechnet.
 - Der Zonenimport liest die vollständige Formularliste und erlaubt gleichnamige Zonen mit unterschiedlichen Kreisen.
 - Quellen- und Positionsfilter verwenden auch im geöffneten Menü die Farben des Kachel-Skins.
 - In IPSView lassen sich **Alle**, **Online** und **Offline** direkt anklicken.

@@ -55,6 +55,8 @@ Mit **Alle anzeigen** passt die Karte alle sichtbaren Positionen in den Ausschni
 gemeldeten Positionen. Der Kartennachweis bleibt dabei frei. Bei wenig
 Platz öffnet der Zähler eine Liste der betroffenen Objekte. Beim Zoomen,
 Filtern und nach Positionsmeldungen passt sich die Darstellung an.
+Zonenbeschriftungen weichen Markern und Verbindungslinien aus. Bei zu wenig
+Platz bleibt der Zonenname in den Details der betroffenen Objekte sichtbar.
 
 ## Apple-Geräte auswählen
 

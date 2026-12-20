@@ -237,6 +237,11 @@ Die Quellenformulare verwenden **Name auf der Karte** pro Eintrag.
 Synthetische Umbenennungen wurden im Kachel- und IPSView-Zustand geprüft.
 Gerätekennungen, Positionsvariablen und IPSView-Zugriff blieben dabei erhalten.
 
+Der Browsertest deckt eine synthetische Zone mit sieben dichten Markern in
+Kachel und IPSView ab. Die Beschriftung weicht dem Fächer beim Vergrößern der
+Ansicht und beim Mausradzoom aus. Bei Zoomstufe 19 stehen getrennte Geräte
+auf ihren gemeldeten Positionen. Die Live-Abnahme steht aus.
+
 ## Beta-Abnahme von 0.32 am 04.12.2026
 
 - `bcaa035` ließ sich über die Modulverwaltung auf einem frischen Symcon 9.0

@@ -35,6 +35,7 @@
     let shown = [];
     let zoneGeometry = '';
     let vectorController = null;
+    let zooming = false;
 
     const map = L.map('map', {zoomControl: false, minZoom: 1, maxZoom: 19})
         .setView(saved?.center || [32, 10], saved?.zoom || 2);
@@ -256,6 +257,39 @@
         }
     }
 
+    function syncZoneLabels(viewport, obstacles) {
+        const view = L.bounds([0, 0], viewport);
+        zoneLayer.eachLayer(zone => {
+            const label = zone.getTooltip();
+            const node = label.getElement();
+            const anchor = map.latLngToContainerPoint(zone.getLatLng());
+            const size = L.point(node.offsetWidth / 2 + 4, node.offsetHeight / 2 + 4);
+            const labelBounds = center => L.bounds(center.subtract(size), center.add(size));
+            const original = labelBounds(anchor);
+            const candidates = [anchor];
+            if (view.contains(anchor)) {
+                for (const obstacle of obstacles) {
+                    if (!original.overlaps(obstacle)) continue;
+                    candidates.push(L.point(anchor.x, obstacle.min.y - size.y), L.point(anchor.x, obstacle.max.y + size.y),
+                        L.point(obstacle.min.x - size.x, anchor.y), L.point(obstacle.max.x + size.x, anchor.y));
+                }
+            }
+            const position = candidates.sort((a, b) => a.distanceTo(anchor) - b.distanceTo(anchor)).find(candidate => {
+                const bounds = labelBounds(candidate);
+                return view.contains(bounds) && !obstacles.some(obstacle => bounds.overlaps(obstacle));
+            });
+            node.style.visibility = position ? '' : 'hidden';
+            if (position) {
+                const offset = position.subtract(anchor);
+                if (!offset.equals(label.options.offset)) {
+                    label.options.offset = offset;
+                    label.update();
+                }
+                obstacles.push(labelBounds(position));
+            }
+        });
+    }
+
     function applyMarkerColor(node, color) {
         const custom = Number.isInteger(color) && color >= 0 && color <= 0xffffff;
         node.classList.toggle('has-marker-color', custom);
@@ -432,6 +466,25 @@
         return null;
     }
 
+    function shortenMarkerLinks(members, positions) {
+        // Swap destinations when their combined links become shorter. Keep equal-length assignments stable.
+        const lengths = members.map(({point}, index) => point.distanceTo(positions[index]));
+        for (let pass = 0; pass < members.length; pass++) {
+            let changed = false;
+            for (let i = 0; i < members.length; i++) {
+                for (let j = i + 1; j < members.length; j++) {
+                    const first = members[i].point.distanceTo(positions[j]);
+                    const second = members[j].point.distanceTo(positions[i]);
+                    if (first + second >= lengths[i] + lengths[j] - .1) continue;
+                    [positions[i], positions[j]] = [positions[j], positions[i]];
+                    [lengths[i], lengths[j]] = [first, second];
+                    changed = true;
+                }
+            }
+            if (!changed) break;
+        }
+    }
+
     function showMarkerGroup(group, viewport, areas, credit) {
         const centers = fitMarkerLayout([L.point(0, 0)], group.anchor.point, areas, 19, credit, () => false);
         if (!centers) return null;
@@ -487,14 +540,16 @@
 
     function syncMarkerPositions() {
         const viewport = map.getSize();
-        const credit = attributionBounds(viewport);
+        const credit = zooming ? null : attributionBounds(viewport);
         const areas = markerPlacementAreas(viewport, credit);
         const spacing = Math.max(30, markerSize + 8);
+        const markerMargin = L.point(markerSize / 2 + 5, markerSize / 2 + 5);
+        const obstacles = credit ? [credit] : [];
         const points = shown.filter(({object}) => markers.has(object.id)).map(({object}) => {
             const location = coordinates(object.location);
             return {id: object.id, name: object.name, location, point: map.latLngToContainerPoint(location)};
         }).sort((a, b) => a.id.localeCompare(b.id));
-        const visible = points.filter(({point}) => point.x >= -spacing && point.x <= viewport.x + spacing
+        const visible = zooming ? [] : points.filter(({point}) => point.x >= -spacing && point.x <= viewport.x + spacing
             && point.y >= -spacing && point.y <= viewport.y + spacing);
         const groups = overlappingGroups(visible, spacing);
         const occupied = new Set(groups.map(group => group.anchor.point));
@@ -502,20 +557,30 @@
         const grouped = new Set();
         const activeGroups = new Set();
         for (const group of groups) {
-            if (group.members.length === 1) continue;
+            if (group.members.length === 1) {
+                obstacles.push(L.bounds(group.center.subtract(markerMargin), group.center.add(markerMargin)));
+                continue;
+            }
             occupied.delete(group.anchor.point);
             const positions = fanPositions(group, viewport, areas, credit, spacing, occupied);
             if (positions) {
+                shortenMarkerLinks(group.members, positions);
                 group.members.forEach((member, index) => displaced.set(member.id, positions[index]));
                 positions.forEach(point => occupied.add(point));
+                const fan = L.bounds([...positions, ...group.members.map(member => member.point)]);
+                obstacles.push(L.bounds(fan.min.subtract(markerMargin), fan.max.add(markerMargin)));
             } else {
                 const summary = showMarkerGroup(group, viewport, areas, credit);
                 if (summary) {
                     activeGroups.add(summary.key);
                     group.members.forEach(member => grouped.add(member.id));
                     occupied.add(summary.center);
+                    const badgeMargin = L.point(19, 19);
+                    obstacles.push(L.bounds(summary.center.subtract(badgeMargin), summary.center.add(badgeMargin)));
                 } else {
                     occupied.add(group.anchor.point);
+                    const bounds = L.bounds(group.members.map(member => member.point));
+                    obstacles.push(L.bounds(bounds.min.subtract(markerMargin), bounds.max.add(markerMargin)));
                 }
             }
         }
@@ -536,6 +601,7 @@
                 L.polyline([location, displayLocation], {className: 'location-marker-link', weight: 1.5, interactive: false}).addTo(markerLinks);
             }
         }
+        if (!zooming) syncZoneLabels(viewport, obstacles);
     }
 
     function syncFilter(sources) {
@@ -828,15 +894,24 @@
     });
     resetOrder.addEventListener('click', () => void sendOrder({reset: true}));
     fitButton.addEventListener('click', fit);
+    map.on('zoomstart', () => {
+        zooming = true;
+        map.getPane(zoneLabelPane).style.visibility = 'hidden';
+        syncMarkerPositions();
+    });
+    map.on('zoomend', () => {
+        zooming = false;
+        map.getPane(zoneLabelPane).style.visibility = '';
+    });
     map.on('moveend', () => {
         syncMarkerPositions();
         saveView();
     });
     panel.addEventListener('scroll', saveView);
-    new ResizeObserver(() => map.invalidateSize({
-        pan: Boolean(options.statePath) || divider.offsetWidth > 0,
-        debounceMoveend: true
-    })).observe(byId('map'));
+    new ResizeObserver(() => {
+        map.invalidateSize({pan: Boolean(options.statePath) || divider.offsetWidth > 0, debounceMoveend: true});
+        syncMarkerPositions();
+    }).observe(byId('map'));
     new ResizeObserver(syncMarkerPositions).observe(attribution);
     setupColumnDivider();
     applyPresentation();
