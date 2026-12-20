@@ -10,6 +10,12 @@ trait MapDesign
     private const MINIMUM_MARKER_SIZE = 18;
     private const MAXIMUM_MARKER_SIZE = 96;
 
+    private const STALE_MARKER_BORDERS = [
+        'off'    => 'Off',
+        'custom' => 'Only for individual marker colors',
+        'all'    => 'For all last known positions'
+    ];
+
     private const POSITION_COLORS = [
         'DeviceColor'  => [0x17636C, 'Device marker color'],
         'VehicleColor' => [0xAE4E25, 'Vehicle marker color'],
@@ -42,6 +48,7 @@ trait MapDesign
             $this->RegisterOpenFreeMapProperties($prefix);
             $this->RegisterPropertyInteger($prefix . 'MarkerSize', self::DEFAULT_MARKER_SIZE);
             $this->RegisterPropertyBoolean($prefix . 'StaleMarkerOutline', false);
+            $this->RegisterPropertyString($prefix . 'StaleMarkerBorderMode', '');
             foreach (self::POSITION_COLORS as $name => [$default]) {
                 $this->RegisterPropertyInteger($prefix . $name, $default);
             }
@@ -99,7 +106,7 @@ trait MapDesign
                 ['type' => 'ExpansionPanel', 'caption' => 'Map markers', 'items' => [
                     ['type'       => 'NumberSpinner', 'name' => $prefix . 'MarkerSize', 'caption' => 'Marker diameter in pixels',
                         'minimum' => self::MINIMUM_MARKER_SIZE, 'maximum' => self::MAXIMUM_MARKER_SIZE],
-                    ['type' => 'CheckBox', 'name' => $prefix . 'StaleMarkerOutline', 'caption' => 'Always outline last known positions with a dashed border'],
+                    $this->staleMarkerBorderField($prefix),
                     ['type' => 'Label', 'caption' => 'These colors apply to devices without an individual marker color.'],
                     ...$markers
                 ]],
@@ -107,6 +114,24 @@ trait MapDesign
                 $this->mapColorGuide($ipsView, $style, $markers, $basemap)
             ]
         ];
+    }
+
+    private function staleMarkerBorderMode(string $prefix): string
+    {
+        $mode = $this->ReadPropertyString($prefix . 'StaleMarkerBorderMode');
+        return isset(self::STALE_MARKER_BORDERS[$mode]) ? $mode : ($this->ReadPropertyBoolean($prefix . 'StaleMarkerOutline') ? 'all' : 'custom');
+    }
+
+    private function staleMarkerBorderField(string $prefix): array
+    {
+        $stored = $this->ReadPropertyString($prefix . 'StaleMarkerBorderMode');
+        $effective = $this->staleMarkerBorderMode($prefix);
+        $options = [];
+        foreach (self::STALE_MARKER_BORDERS as $mode => $caption) {
+            // Until a new option is chosen, keep the already saved designer behavior.
+            $options[] = ['caption' => $caption, 'value' => $mode === $effective ? $stored : $mode];
+        }
+        return ['type' => 'Select', 'name' => $prefix . 'StaleMarkerBorderMode', 'caption' => 'Dashed border for last known positions', 'options' => $options];
     }
 
     private function mapPresentation(bool $ipsView): array
@@ -120,11 +145,13 @@ trait MapDesign
             $value = max(0, min(0xFFFFFF, $this->ReadPropertyInteger($prefix . $name)));
             $css .= sprintf('--openwoist-%s:#%06x;', $variable, $value);
         }
+        $staleBorderMode = $this->staleMarkerBorderMode($prefix);
         return [
-            'css'                => $css . '}',
-            'basemap'            => $this->ReadOpenFreeMapDesign($basemapPrefix),
-            'markerSize'         => max(self::MINIMUM_MARKER_SIZE, min(self::MAXIMUM_MARKER_SIZE, $this->ReadPropertyInteger($prefix . 'MarkerSize'))),
-            'staleMarkerOutline' => $this->ReadPropertyBoolean($prefix . 'StaleMarkerOutline')
+            'css'                   => $css . '}',
+            'basemap'               => $this->ReadOpenFreeMapDesign($basemapPrefix),
+            'markerSize'            => max(self::MINIMUM_MARKER_SIZE, min(self::MAXIMUM_MARKER_SIZE, $this->ReadPropertyInteger($prefix . 'MarkerSize'))),
+            'staleMarkerOutline'    => $staleBorderMode === 'all',
+            'staleMarkerBorderMode' => $staleBorderMode
         ];
     }
 }

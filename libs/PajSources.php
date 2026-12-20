@@ -80,6 +80,7 @@ trait PajSources
                 'PajDeviceID'    => $id,
                 'PajAccountKey'  => $accountKey,
                 'PajDeviceName'  => $name === '' ? $this->Translate('PAJ GPS device') : $name,
+                'PajDisplayName' => is_string($row['PajDisplayName'] ?? null) ? trim($row['PajDisplayName']) : '',
                 'PajSelected'    => ($row['PajSelected'] ?? false) === true,
                 'PajMarkerColor' => LocationSnapshot::markerColor($row['PajMarkerColor'] ?? null) ?? -1
             ] + MarkerAppearance::settings($row);
@@ -91,13 +92,14 @@ trait PajSources
     {
         $accountKey = hash('sha256', $account['email']);
         $saved = $this->pajRows($rows, $accountKey);
-        $values = array_filter($saved, static fn (array $row): bool => $row['PajSelected'] || $row['PajMarkerColor'] !== -1
+        $values = array_filter($saved, static fn (array $row): bool => $row['PajSelected'] || $row['PajMarkerColor'] !== -1 || $row['PajDisplayName'] !== ''
             || MarkerAppearance::settings($row) !== MarkerAppearance::DEFAULTS);
         foreach ($names as $id => $name) {
             $values[$id] = [
                 'PajDeviceID'    => $id,
                 'PajAccountKey'  => $accountKey,
                 'PajDeviceName'  => $name === '' ? $this->Translate('PAJ GPS device') : $name,
+                'PajDisplayName' => $saved[$id]['PajDisplayName'] ?? '',
                 'PajSelected'    => $saved[$id]['PajSelected'] ?? false,
                 'PajMarkerColor' => $saved[$id]['PajMarkerColor'] ?? -1
             ] + MarkerAppearance::settings($saved[$id] ?? []);
@@ -221,7 +223,7 @@ trait PajSources
         $sources = [];
         foreach ($this->configuredPajSources($account) as $key => $row) {
             $fix = $fixes[$row['PajDeviceID']] ?? null;
-            $name = $row['PajDeviceName'];
+            $name = $row['PajDisplayName'] !== '' ? $row['PajDisplayName'] : $row['PajDeviceName'];
             $object = LocationSnapshot::object($key, $name, $fix, $previous[$key]['objects'][0]['location'] ?? null, $fix !== null)
                 + MarkerAppearance::objectFields($row);
             $sources[] = [

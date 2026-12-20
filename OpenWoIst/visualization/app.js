@@ -40,6 +40,7 @@
         .setView(saved?.center || [32, 10], saved?.zoom || 2);
     L.control.zoom({position: 'topright'}).addTo(map);
     map.attributionControl.setPrefix(false);
+    const attribution = map.attributionControl.getContainer();
     const zoneLabelPane = 'openwoist-zone-labels';
     map.createPane(zoneLabelPane);
     const zoneLayer = L.featureGroup().addTo(map);
@@ -353,7 +354,58 @@
         return groups;
     }
 
-    function fanPositions(group, viewport, spacing, occupied) {
+    function attributionBounds(viewport) {
+        const credit = attribution.getBoundingClientRect();
+        if (!credit.width || !credit.height) return null;
+        const container = map.getContainer();
+        const rect = container.getBoundingClientRect();
+        const scaleX = rect.width / container.offsetWidth;
+        const scaleY = rect.height / container.offsetHeight;
+        if (!scaleX || !scaleY) return null;
+        const left = Math.max(0, (credit.left - rect.left) / scaleX - container.clientLeft);
+        const top = Math.max(0, (credit.top - rect.top) / scaleY - container.clientTop);
+        const right = Math.min(viewport.x, (credit.right - rect.left) / scaleX - container.clientLeft);
+        const bottom = Math.min(viewport.y, (credit.bottom - rect.top) / scaleY - container.clientTop);
+        return left < right && top < bottom ? L.bounds([left, top], [right, bottom]) : null;
+    }
+
+    function markerPlacementAreas(viewport, credit) {
+        const areas = [L.bounds([0, 0], viewport)];
+        if (credit) {
+            areas.push(
+                L.bounds([0, 0], [viewport.x, credit.min.y]),
+                L.bounds([0, 0], [credit.min.x, viewport.y]),
+                L.bounds([credit.max.x, 0], viewport),
+                L.bounds([0, credit.max.y], viewport)
+            );
+        }
+        return areas;
+    }
+
+    function fitMarkerLayout(layout, center, areas, inset, credit, blocked) {
+        const offsets = layout.map(offset => offset.round());
+        const bounds = L.bounds(offsets);
+        const midpoint = bounds.getCenter();
+        const margin = L.point(inset, inset);
+        for (const area of areas) {
+            const minX = Math.ceil(area.min.x + inset - bounds.min.x);
+            const maxX = Math.floor(area.max.x - inset - bounds.max.x);
+            const minY = Math.ceil(area.min.y + inset - bounds.min.y);
+            const maxY = Math.floor(area.max.y - inset - bounds.max.y);
+            if (minX > maxX || minY > maxY) continue;
+            const origin = L.point(
+                Math.max(minX, Math.min(Math.round(center.x - midpoint.x), maxX)),
+                Math.max(minY, Math.min(Math.round(center.y - midpoint.y), maxY))
+            );
+            const positions = offsets.map(offset => origin.add(offset));
+            if (positions.every(point => (!credit || !credit.overlaps(L.bounds(point.subtract(margin), point.add(margin)))) && !blocked(point))) {
+                return positions;
+            }
+        }
+        return null;
+    }
+
+    function fanPositions(group, viewport, areas, credit, spacing, occupied) {
         const count = group.members.length;
         const inset = markerSize / 2 + 5;
         const columnsThatFit = Math.floor((viewport.x - 2 * inset) / spacing) + 1;
@@ -372,29 +424,20 @@
             layouts.push(group.members.map((_, index) => L.point(index % columns * spacing, Math.floor(index / columns) * spacing)));
         }
         const obstacles = [...occupied];
+        const blocked = point => obstacles.some(other => markerPointsOverlap(point, other, spacing));
         for (const layout of layouts) {
-            const bounds = L.bounds(layout);
-            const size = bounds.getSize();
-            if (size.x + 2 * inset > viewport.x || size.y + 2 * inset > viewport.y) continue;
-            const midpoint = bounds.getCenter();
-            const origin = L.point(
-                Math.max(inset - bounds.min.x, Math.min(group.center.x - midpoint.x, viewport.x - inset - bounds.max.x)),
-                Math.max(inset - bounds.min.y, Math.min(group.center.y - midpoint.y, viewport.y - inset - bounds.max.y))
-            );
-            const positions = layout.map(offset => origin.add(offset).round());
-            if (positions.every(point => !obstacles.some(other => markerPointsOverlap(point, other, spacing)))) return positions;
+            const positions = fitMarkerLayout(layout, group.center, areas, inset, credit, blocked);
+            if (positions) return positions;
         }
         return null;
     }
 
-    function showMarkerGroup(group, viewport) {
+    function showMarkerGroup(group, viewport, areas, credit) {
+        const centers = fitMarkerLayout([L.point(0, 0)], group.anchor.point, areas, 19, credit, () => false);
+        if (!centers) return null;
         const key = JSON.stringify(group.members.map(member => member.id));
         let entry = markerGroups.get(key);
-        const insetX = Math.min(20, viewport.x / 2);
-        const insetY = Math.min(20, viewport.y / 2);
-        const {x, y} = group.anchor.point;
-        const center = L.point(Math.max(insetX, Math.min(x, viewport.x - insetX)),
-            Math.max(insetY, Math.min(y, viewport.y - insetY)));
+        const [center] = centers;
         const location = map.containerPointToLatLng(center);
         if (!entry) {
             const label = numberFormat.format(group.members.length);
@@ -444,6 +487,8 @@
 
     function syncMarkerPositions() {
         const viewport = map.getSize();
+        const credit = attributionBounds(viewport);
+        const areas = markerPlacementAreas(viewport, credit);
         const spacing = Math.max(30, markerSize + 8);
         const points = shown.filter(({object}) => markers.has(object.id)).map(({object}) => {
             const location = coordinates(object.location);
@@ -459,15 +504,19 @@
         for (const group of groups) {
             if (group.members.length === 1) continue;
             occupied.delete(group.anchor.point);
-            const positions = fanPositions(group, viewport, spacing, occupied);
+            const positions = fanPositions(group, viewport, areas, credit, spacing, occupied);
             if (positions) {
                 group.members.forEach((member, index) => displaced.set(member.id, positions[index]));
                 positions.forEach(point => occupied.add(point));
             } else {
-                const summary = showMarkerGroup(group, viewport);
-                activeGroups.add(summary.key);
-                group.members.forEach(member => grouped.add(member.id));
-                occupied.add(summary.center);
+                const summary = showMarkerGroup(group, viewport, areas, credit);
+                if (summary) {
+                    activeGroups.add(summary.key);
+                    group.members.forEach(member => grouped.add(member.id));
+                    occupied.add(summary.center);
+                } else {
+                    occupied.add(group.anchor.point);
+                }
             }
         }
         for (const [key, {marker}] of markerGroups) {
@@ -684,7 +733,7 @@
                 iconAnchor: [size / 2, size / 2]
             });
         }
-        root.classList.toggle('outline-stale-markers', presentation?.staleMarkerOutline === true);
+        root.dataset.staleMarkerBorder = presentation?.staleMarkerBorderMode ?? (presentation?.staleMarkerOutline ? 'all' : 'custom');
         if (vectorController && presentation?.basemap) void vectorController.update(presentation.basemap);
     }
 
@@ -788,6 +837,7 @@
         pan: Boolean(options.statePath) || divider.offsetWidth > 0,
         debounceMoveend: true
     })).observe(byId('map'));
+    new ResizeObserver(syncMarkerPositions).observe(attribution);
     setupColumnDivider();
     applyPresentation();
     render();

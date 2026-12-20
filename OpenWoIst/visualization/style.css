@@ -239,8 +239,8 @@ button:disabled { opacity: var(--ipsview-role-disabled-opacity, .55); cursor: de
     border: 2px solid #fff;
     box-shadow: 0 1px 5px #0008;
 }
-.outline-stale-markers .location-marker[data-stale="true"] .symbol,
-.location-marker.has-marker-color[data-stale="true"] .symbol { border-style: dashed; }
+[data-stale-marker-border="all"] .location-marker[data-stale="true"] .symbol,
+[data-stale-marker-border="custom"] .location-marker.has-marker-color[data-stale="true"] .symbol { border-style: dashed; }
 .location-marker[data-selected="true"] .symbol { outline: 2px solid var(--accent); outline-offset: 2px; }
 .marker-initials {
     font: 700 calc(var(--openwoist-marker-size) * .55) / 1 system-ui, sans-serif;

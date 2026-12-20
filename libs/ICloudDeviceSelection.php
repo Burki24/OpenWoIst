@@ -33,11 +33,31 @@ trait ICloudDeviceSelection
                 // Rows saved with the original selection list were included by definition.
                 $settings[$key] = [
                     'Included'    => ($row['Included'] ?? true) === true,
-                    'MarkerColor' => LocationSnapshot::markerColor($row['MarkerColor'] ?? null) ?? -1
+                    'MarkerColor' => LocationSnapshot::markerColor($row['MarkerColor'] ?? null) ?? -1,
+                    'DisplayName' => is_string($row['DisplayName'] ?? null) ? trim($row['DisplayName']) : ''
                 ] + MarkerAppearance::settings($row);
             }
         }
         return $settings;
+    }
+
+    private function applyICloudDisplayNames(array $sources): array
+    {
+        $settings = $this->deviceSettings();
+        foreach ($sources as &$source) {
+            if ($source['kind'] !== 'icloud') {
+                continue;
+            }
+            foreach ($source['objects'] as &$object) {
+                $name = $settings[$object['id']]['DisplayName'] ?? '';
+                if ($name !== '') {
+                    $object['name'] = $name;
+                }
+            }
+            unset($object);
+        }
+        unset($source);
+        return $sources;
     }
 
     /** A null selection includes all devices. An empty explicit selection includes none. */
@@ -78,11 +98,12 @@ trait ICloudDeviceSelection
                 $model = is_string($device['model'] ?? null) ? trim($device['model']) : '';
                 $caption = ($name !== '' ? $name : $this->Translate('Apple device')) . ($model !== '' ? ' (' . $model . ')' : '');
                 $rows[$key] = ['DeviceKey' => $key, 'DeviceLabel' => $caption . ' — ' . $account]
-                    + ($settings[$key] ?? (['Included' => false, 'MarkerColor' => -1] + MarkerAppearance::DEFAULTS));
+                    + ($settings[$key] ?? (['Included' => false, 'MarkerColor' => -1, 'DisplayName' => ''] + MarkerAppearance::DEFAULTS));
             }
         }
         foreach ($settings as $key => $device) {
-            if ($device['Included'] || $device['MarkerColor'] !== -1 || MarkerAppearance::settings($device) !== MarkerAppearance::DEFAULTS) {
+            if ($device['Included'] || $device['MarkerColor'] !== -1 || $device['DisplayName'] !== ''
+                || MarkerAppearance::settings($device) !== MarkerAppearance::DEFAULTS) {
                 $rows[$key] ??= ['DeviceKey' => $key, 'DeviceLabel' => $this->Translate('Unavailable Apple device')] + $device;
             }
         }

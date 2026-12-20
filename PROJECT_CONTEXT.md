@@ -228,6 +228,15 @@ Desktop auf. Nach einem Positionswechsel löste sich ein Marker aus der
 Gruppe. Die Testobjekte wurden entfernt, die IPSView-Ansicht wurde bytegenau
 wiederhergestellt. Zuordnungen und Haussteuerungsprofil blieben unverändert.
 
+Im Browsertest der 4 × 3-Kachel (384 × 288 px) mit 36-px-Markern blieb
+der Kartennachweis beim Auffächern auch bei Zeilenumbruch in beiden Skins
+frei. Die IPSView-Browsereinbettung bestand denselben Test. Alle drei
+Randoptionen wurden in beiden Ausgaben geprüft.
+
+Die Quellenformulare verwenden **Name auf der Karte** pro Eintrag.
+Synthetische Umbenennungen wurden im Kachel- und IPSView-Zustand geprüft.
+Gerätekennungen, Positionsvariablen und IPSView-Zugriff blieben dabei erhalten.
+
 ## Beta-Abnahme von 0.32 am 04.12.2026
 
 - `bcaa035` ließ sich über die Modulverwaltung auf einem frischen Symcon 9.0

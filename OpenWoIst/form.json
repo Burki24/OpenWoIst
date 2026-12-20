@@ -44,6 +44,12 @@
                             ]
                         },
                         {
+                            "type": "ValidationTextBox",
+                            "name": "DemoVehicleName",
+                            "caption": "Name on the map",
+                            "visible": false
+                        },
+                        {
                             "type": "Select",
                             "name": "VehicleJSONFormat",
                             "caption": "JSON format",
@@ -77,7 +83,7 @@
                                 {
                                     "type": "ValidationTextBox",
                                     "name": "VehicleName",
-                                    "caption": "Vehicle name"
+                                    "caption": "Name on the map"
                                 },
                                 {
                                     "type": "SelectVariable",
@@ -234,6 +240,15 @@
                             "save": false
                         },
                         {
+                            "name": "DisplayName",
+                            "caption": "Name on the map",
+                            "width": "220px",
+                            "add": "",
+                            "edit": {
+                                "type": "ValidationTextBox"
+                            }
+                        },
+                        {
                             "name": "Included",
                             "caption": "Selected",
                             "width": "110px",
@@ -295,7 +310,7 @@
                         },
                         {
                             "name": "TractivePetName",
-                            "caption": "Pet name",
+                            "caption": "Name on the map",
                             "width": "220px",
                             "add": "",
                             "edit": {
@@ -381,6 +396,15 @@
                             "width": "auto",
                             "quickFilter": true,
                             "save": true
+                        },
+                        {
+                            "name": "PajDisplayName",
+                            "caption": "Name on the map",
+                            "width": "220px",
+                            "add": "",
+                            "edit": {
+                                "type": "ValidationTextBox"
+                            }
                         },
                         {
                             "name": "PajSelected",
@@ -595,7 +619,7 @@
                     "columns": [
                         {
                             "name": "TrackerName",
-                            "caption": "Device name",
+                            "caption": "Name on the map",
                             "width": "auto",
                             "add": "",
                             "edit": {

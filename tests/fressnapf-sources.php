@@ -38,7 +38,7 @@ $fressPanel = array_column($petGroup['items'], null, 'name')['FressnapfTrackersS
 $fressList = array_column($fressPanel['items'], null, 'name')['FressnapfTrackers'];
 $columns = array_column($fressList['columns'], null, 'name');
 check($fressList['add'] && $columns['SourceInstance']['edit']['validModules'] === [$fressnapfModule]
-    && $columns['SourceName']['caption'] === 'Pet name' && $fressList['values'][0]['SourceName'] === 'Milo', 'Fressnapf uses a filtered device list and suggests the locally stored pet name.');
+    && $columns['SourceName']['caption'] === 'Name on the map' && $fressList['values'][0]['SourceName'] === 'Milo', 'Fressnapf uses a filtered device list and suggests the locally stored pet name.');
 
 $writeFress = static function (string $ident, mixed $value, int $at) use ($fressMap, $fressVars): void
 {

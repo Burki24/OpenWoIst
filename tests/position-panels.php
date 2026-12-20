@@ -25,6 +25,7 @@ $providerPanels = static function (OpenWoIst $map): array
     return $panels + array_column($panels['NRGTessieVehiclesSection']['items'], null, 'name');
 };
 $panels = $providerPanels($positionPanelMap);
+check(!isset($panels['TeslaFleetVehiclesSection']), 'Fleet Telemetry is absent if there are no existing assignments.');
 $modules = $metadata->getValue();
 foreach ($providerContracts as $property => [$guid]) {
     $modules[$guid] = array_replace($modules[$mapModule], ['Class' => TestPositionProvider::class, 'ModuleID' => $guid, 'Prefix' => 'TESTPROVIDER']);
@@ -32,6 +33,7 @@ foreach ($providerContracts as $property => [$guid]) {
     $columns = array_column($list['columns'], null, 'name');
     check($list['name'] === $property && $list['add'] && $list['delete']
         && $columns['SourceInstance']['edit']['validModules'] === [$guid]
+        && $columns['SourceName']['caption'] === 'Name on the map'
         && $columns['SourceMarkerColor']['edit']['type'] === 'SelectColor', 'Every local provider has a multi-device form filtered by module ID.');
 }
 $metadata->setValue(null, $modules);
@@ -86,8 +88,12 @@ foreach ($jsonSources as $property => [$name, $variable]) {
 $legacyTesla = json_encode([['SourceName' => 'Tesla Fleet Test', 'SourcePosition' => $teslaSource]], JSON_THROW_ON_ERROR);
 IPS_SetProperty($positionPanelMapID, 'TeslaFleetVehicles', $legacyTesla);
 IPS_ApplyChanges($positionPanelMapID);
-check(!isset($providerPanels($positionPanelMap)['TeslaFleetVehiclesSection'])
-    && IPS_GetProperty($positionPanelMapID, 'TeslaFleetVehicles') === $legacyTesla, 'An existing Fleet Telemetry assignment remains stored after opening the form without its panel.');
+$fleet = $providerPanels($positionPanelMap)['TeslaFleetVehiclesSection']['items'][0];
+$fleetColumns = array_column($fleet['columns'], null, 'name');
+check(!$fleet['add'] && !$fleet['delete'] && array_column($fleet['form'], 'name') === ['SourceName']
+    && $fleetColumns['SourcePosition']['save'] && !isset($fleetColumns['SourcePosition']['edit'])
+    && $fleet['values'][0]['SourcePosition'] === $teslaSource
+    && IPS_GetProperty($positionPanelMapID, 'TeslaFleetVehicles') === $legacyTesla, 'Existing Fleet Telemetry rows expose only their map name for editing.');
 $panelEmbed = $positionPanelMap->GetIPSViewHTML();
 $panelAccess = bootstrap($panelEmbed)['options'];
 $panelPath = dirname($panelAccess['page']) . '/state';
@@ -166,6 +172,28 @@ foreach (array_keys($providerContracts) as $property) {
     check(count($values) === 2 && array_column($values, 'SourceName') === [$property, $property]
         && $values[0]['SourceInstance'] !== $values[1]['SourceInstance'], 'Each provider list shows both configured devices and their source names.');
 }
+
+$beforeRename = array_column(tileState($positionPanelMap)['sources'], null, 'id');
+$referencesBeforeRename = $positionPanelMap->GetReferenceList();
+foreach (array_keys($providerContracts + $jsonSources + ['TeslaFleetVehicles' => []]) as $property) {
+    $rows = json_decode(IPS_GetProperty($positionPanelMapID, $property), true, 16, JSON_THROW_ON_ERROR);
+    $rows[0]['SourceName'] = ' Kartenname ' . $property . ' ';
+    IPS_SetProperty($positionPanelMapID, $property, json_encode($rows, JSON_THROW_ON_ERROR));
+}
+IPS_ApplyChanges($positionPanelMapID);
+$afterRename = array_column(tileState($positionPanelMap)['sources'], null, 'id');
+check(array_keys($beforeRename) === array_keys($afterRename)
+    && $positionPanelMap->GetReferenceList() === $referencesBeforeRename
+    && $positionPanelMap->GetIPSViewHTML() === $panelEmbed, 'Renaming provider entries preserves map identity, source references and IPSView access.');
+foreach ($afterRename as $id => $entry) {
+    check($entry['objects'][0]['location'] === $beforeRename[$id]['objects'][0]['location'], 'Renaming a provider entry preserves its last position.');
+}
+$renamedMarkers = array_column(array_column($afterRename, 'objects'), 0);
+foreach (array_keys($providerContracts + $jsonSources + ['TeslaFleetVehicles' => []]) as $property) {
+    check(in_array('Kartenname ' . $property, array_column($renamedMarkers, 'name'), true), 'Each provider publishes the configured map name.');
+}
+[$renameStatus, $renameBody] = mapRequest($positionPanelMap, $panelPath, token: $panelAccess['token']);
+check($renameStatus === 200 && json_decode($renameBody, true, 32, JSON_THROW_ON_ERROR)['sources'] === array_values($afterRename), 'IPSView shows the same custom names as the tile.');
 
 $oldTimestamp = $reports[0][0][2];
 $sourceInstance = IPS_GetParent($oldTimestamp);

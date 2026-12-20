@@ -8,12 +8,16 @@ wird benötigt.
 
 ## Neu
 
+- Jedes Gerät und Fahrzeug kann im zugehörigen Formular einen eigenen **Namen auf der Karte** erhalten.
+- Kachel- und IPSView-Designer bieten drei Optionen für den gestrichelten Rand letzter bekannter Positionen, einschließlich **Aus**.
 - Kartenmarker können je Gerät ein Kürzel oder ein Symbol anzeigen.
 - Kachel- und IPSView-Designer bieten jeweils eine eigene Markergröße bis 96 Pixel und einen gestrichelten Rand für alle letzten bekannten Positionen.
 - Überlappende Marker fächern sich in Kachel und IPSView automatisch auf. Bei zu wenig Platz sind die Objekte über einen Zähler auswählbar.
 
 ## Fixes
 
+- Aufgefächerte Marker und Gruppenzähler halten den Kartennachweis frei.
+- Tractive-Marker verwenden den in OpenWoIst eingetragenen Haustiernamen.
 - Zonenbeschriftungen überdecken keine Gerätemarker mehr.
 - Der Zonenimport liest die vollständige Formularliste und erlaubt gleichnamige Zonen mit unterschiedlichen Kreisen.
 - Quellen- und Positionsfilter verwenden auch im geöffneten Menü die Farben des Kachel-Skins.

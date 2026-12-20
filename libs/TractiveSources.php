@@ -114,7 +114,10 @@ trait TractiveSources
             $previousFix = $previous['location'] ?? null;
             $known = isset($bindings[$id]) && IPS_InstanceExists($id);
             $available = $known && $bindings[$id] !== [];
-            $name = $known ? IPS_GetName($id) : $this->Translate('Tractive GPS device');
+            $name = is_string($row['TractivePetName'] ?? null) ? trim($row['TractivePetName']) : '';
+            if ($name === '') {
+                $name = $known ? IPS_GetName($id) : $this->Translate('Tractive GPS device');
+            }
             $fix = $available && ($previous['current'] ?? false) ? $previousFix : null;
             if ($available && ($update['tracker'] ?? null) === $id && $update['location']['timestamp'] > ($previousFix['timestamp'] ?? 0)) {
                 $fix = $update['location'];

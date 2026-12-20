@@ -43,7 +43,8 @@ const observeWheels = html => html.replace('<head>', `<head><script>
         const panel = event.target.closest?.('#map, #objects');
         if (panel && event.isTrusted) window.testWheels[panel.id]++;
     }, {capture: true, passive: true});
-</script>`);
+</script>`).replace(/(const map = L\.map\('map',)/,
+    'L.Map.addInitHook(function () { window.testMarkerMap = this; });\n    $1');
 const routes = new Map([
     ['/tile', ['text/html', observeWheels(fixture.tile).replace('<head>', `<head><script>
         window.requestAction = (action, body) => {
@@ -166,7 +167,7 @@ try {
         const expectedAddress = (translations?.['Approximate address'] ?? 'Approximate address') + ' · <i>Test City</i>';
         async function inspect(code) {
             const frame = mode === 'tile' ? 'outer' : 'outer?.document.querySelector("#ipsview-map")?.contentWindow';
-            const result = await call('Runtime.evaluate', {returnByValue: true, expression: `(() => {
+            const result = await call('Runtime.evaluate', {returnByValue: true, awaitPromise: true, expression: `(() => {
                 const outer = document.querySelector('#output')?.contentWindow;
                 const w = ${frame};
                 if (!w?.document.getElementById('openwoist')) return null;
@@ -360,6 +361,7 @@ try {
             return columns?.visible && columns;
         }, `${mode} must show the divider in the wide layout.`);
         assert.equal(wide.value, 31, `${mode} must start with its own default width.`);
+        await inspect('return new Promise(resolve => w.requestAnimationFrame(() => w.requestAnimationFrame(resolve)));');
         const [x, y] = await point('#column-divider');
         await call('Input.dispatchMouseEvent', {type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1});
         await call('Input.dispatchMouseEvent', {type: 'mouseMoved', x: x - 140, y, buttons: 1});
@@ -460,8 +462,16 @@ try {
         await resize(288, 189);
         layoutState.presentation.markerSize = 80;
         await updateLayout(coincident);
-        await until(async () => (await layout()).groups[0] === '7', `${mode} must offer a group list when large markers cannot fit in a compact map.`);
+        const compactMap = await inspect(`return {
+            map: d.querySelector('#map').getBoundingClientRect().toJSON(),
+            credit: d.querySelector('.leaflet-control-attribution').getBoundingClientRect().toJSON()
+        };`);
+        await until(async () => (await layout()).groups[0] === '7', `${mode} must offer a group list when large markers cannot fit in a compact map. ${JSON.stringify(compactMap)}`);
         assert.deepEqual(await layout(), {markers: [], lines: 0, groups: ['7']});
+        assert.ok(await inspect(`const badge = d.querySelector('.location-marker-group').getBoundingClientRect();
+            const credit = d.querySelector('.leaflet-control-attribution').getBoundingClientRect();
+            return badge.right <= credit.left || badge.left >= credit.right || badge.bottom <= credit.top || badge.top >= credit.bottom;`),
+        `${mode} must keep the group badge clear of the attribution.`);
         await inspect('d.querySelector(".location-marker-group").click();');
         const names = await inspect(`return [...d.querySelectorAll('.marker-group-list button')].map(button => button.textContent);`);
         assert.deepEqual(names, coincident.map(source => source.objects[0].name));
@@ -474,6 +484,43 @@ try {
         await until(async () => (await layout()).groups[0] === '3', `${mode} must update the group count after removing positions.`);
         assert.equal((await layout()).markers.length, 0);
         console.log(`${mode}: automatic fan-out, zoom, filtering, position updates and compact group selection passed.`);
+
+        await resize(384, 288);
+        layoutState.presentation.markerSize = 36;
+        const fourOverlapping = coincident.slice(0, 4);
+        fourOverlapping[0].objects[0].current = false;
+        fourOverlapping[0].objects[0].markerColor = 0x2256A6;
+        fourOverlapping[1].objects[0].current = false;
+        await updateLayout(fourOverlapping);
+        await inspect(`d.querySelector('#fit').click();
+            const map = w.testMarkerMap;
+            const size = map.getSize();
+            const anchor = map.latLngToContainerPoint([52.51, 13.41]);
+            map.panBy([anchor.x - size.x * .78, anchor.y - size.y + 21], {animate: false});`);
+        const attributionClear = () => inspect(`const control = d.querySelector('.leaflet-control-attribution');
+            const credit = control.getBoundingClientRect();
+            const markers = [...d.querySelectorAll('.location-marker:not([hidden])')].map(marker => marker.getBoundingClientRect());
+            return Boolean(control.querySelector('a') && credit.width && credit.height && markers.length === 4
+                && markers.every(rect => rect.width === 36 && (rect.right <= credit.left || rect.left >= credit.right
+                    || rect.bottom <= credit.top || rect.top >= credit.bottom)));`);
+        for (const scheme of ['light', 'dark']) {
+            await call('Emulation.setEmulatedMedia', {features: [{name: 'prefers-color-scheme', value: scheme}]});
+            await until(attributionClear, `${mode} 4 × 3 with 36 px markers must keep the attribution clear in ${scheme} mode.`);
+        }
+        await inspect(`w.testMarkerMap.attributionControl.addAttribution('<br><a href="#credit">Synthetic extra attribution line</a>');`);
+        await until(attributionClear, `${mode} must reposition the fan when the attribution wraps onto a new line.`);
+        await call('Emulation.setEmulatedMedia', {features: []});
+
+        for (const [modeValue, expected] of [['off', ['solid', 'solid']], ['custom', ['dashed', 'solid']], ['all', ['dashed', 'dashed']]]) {
+            layoutState.presentation.staleMarkerBorderMode = modeValue;
+            await updateLayout(fourOverlapping);
+            await until(() => inspect(`return d.querySelector('#openwoist').dataset.staleMarkerBorder === ${JSON.stringify(modeValue)};`),
+                `${mode} must receive the explicit stale border mode ${modeValue}.`);
+            const styles = await inspect(`return ['Test marker 0', 'Test marker 1'].map(name =>
+                w.getComputedStyle(d.querySelector('.location-marker[aria-label="' + name + '"] .symbol')).borderTopStyle);`);
+            assert.deepEqual(styles, expected);
+        }
+        console.log(`${mode}: 4 × 3 at 36 px with attribution in both skins, wrapping and all three border modes passed.`);
     }
     assert.deepEqual(interceptionErrors, [], 'Unexpected errors while serving the test map style.');
 } finally {

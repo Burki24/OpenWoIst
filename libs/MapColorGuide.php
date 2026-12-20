@@ -71,7 +71,7 @@ trait MapColorGuide
         foreach ($palettes as $title => $fields) {
             $items[] = ['type' => 'Label', 'caption' => $title . ' – ' . implode(', ', $fields)];
         }
-        $items[] = ['type' => 'Label', 'caption' => $this->Translate('A dashed border marks the last known position of a device with an individual marker color, or all last known positions when enabled.')];
+        $items[] = ['type' => 'Label', 'caption' => $this->Translate('The example shows the dashed border for a last known position. Its visibility depends on the marker setting.')];
         $items[] = ['type' => 'Label', 'caption' => $this->Translate('The light and dark palettes color the corresponding visible vector layers when custom map colors are enabled.')];
         if ($unused !== []) {
             $items[] = ['type' => 'Label', 'caption' => $this->Translate('Additional shared style colors without an assigned element in this view') . ' – ' . implode(', ', $unused)];

@@ -40,6 +40,7 @@ trait VehicleSourceForm
         $json = $this->isJSONVehicleMode($mode);
         $fields = $mode === 'fields';
         return [
+            'DemoVehicleName'       => $mode === 'demo',
             'VehicleJSONFormat'     => $json,
             'VehicleAssignments'    => $json || $fields,
             'VehiclePosition'       => $json,
@@ -117,7 +118,7 @@ trait VehicleSourceForm
         $modes = array_values(array_filter($fields['VehicleMode']['options'], static fn (array $option): bool => in_array($option['value'], ['json', 'fields'], true)));
         $markerColor = ['name' => 'CarMarkerColor'] + array_diff_key($fields['VehicleMarkerColor'], ['name' => true, 'visible' => true]);
         $list['columns'] = [
-            ['name' => 'CarName', 'caption' => 'Vehicle name', 'width' => 'auto', 'add' => '', 'save' => true],
+            ['name' => 'CarName', 'caption' => 'Name on the map', 'width' => 'auto', 'add' => '', 'save' => true],
             ['name' => 'CarMode', 'caption' => 'Vehicle source', 'width' => '200px', 'add' => 'json', 'edit' => ['type' => 'Select', 'options' => $modes]],
             ['name' => 'CarMarkerColor', 'caption' => 'Marker color', 'width' => '140px', 'add' => -1, 'edit' => array_diff_key($markerColor, ['name' => true, 'caption' => true])]
         ];
@@ -131,7 +132,6 @@ trait VehicleSourceForm
             $name = 'Car' . substr($field['name'], strlen('Vehicle'));
             $inputs[$name] = ['name' => $name] + array_diff_key($field, array_flip(['name', 'visible', 'onChange']));
         }
-        $inputs['CarName']['validate'] = '^.*\S.*$';
         $json = [$inputs['CarPosition']];
         $coordinates = [
             $inputs['CarLatitude'],

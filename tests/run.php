@@ -184,11 +184,22 @@ $tile = $map->GetVisualizationTile();
 check(!str_contains($tile, $phone['name']) && !str_contains($tile, $phone['id']) && !str_contains($tile, $phone['token']), 'HTML must escape display data and omit private provider identifiers and metadata.');
 $form = json_decode($map->GetConfigurationForm(), true, 64, JSON_THROW_ON_ERROR);
 check($form['actions'][0]['visible'], 'Demo control must be visible in demo mode.');
+$demoForm = array_column(array_column($form['elements'], null, 'name')['VehicleSources']['items'], null, 'name')['ExistingVehicleSettings'];
+$demoNameField = array_column($demoForm['items'], null, 'name')['DemoVehicleName'];
+check($demoNameField['visible'] && $demoNameField['caption'] === 'Name on the map', 'The test vehicle offers its own map name while demo mode is enabled.');
 check(OWIS_NextDemoPosition($mapID), 'The public demo action must change the demo variable.');
 check(source($map, 'demo')['objects'][0]['location']['longitude'] !== $demo['location']['longitude'], 'Demo action must change the plotted fix.');
 $vehicleKey = $demo['id'];
 IPS_ApplyChanges($mapID);
 check(source($map, 'demo')['objects'][0]['id'] === $vehicleKey, 'Reapplying the same configuration must preserve vehicle identity.');
+IPS_SetProperty($mapID, 'DemoVehicleName', ' Testwagen Berlin ');
+IPS_ApplyChanges($mapID);
+$renamedDemo = source($map, 'demo')['objects'][0];
+check($renamedDemo['name'] === 'Testwagen Berlin' && $renamedDemo['id'] === $vehicleKey
+    && IPS_GetObjectIDByIdent('DemoPosition', $mapID) === $demoID, 'Renaming the test vehicle preserves its object and variable IDs.');
+IPS_SetProperty($mapID, 'DemoVehicleName', '');
+IPS_ApplyChanges($mapID);
+check(source($map, 'demo')['objects'][0]['name'] === $demo['name'], 'Clearing the test vehicle name restores its original display name.');
 
 IPS_SetProperty($mapID, 'Accounts', json_encode([['AccountID' => $accountID], ['AccountID' => $secondID]], JSON_THROW_ON_ERROR));
 IPS_ApplyChanges($mapID);

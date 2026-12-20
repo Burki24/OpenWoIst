@@ -58,7 +58,6 @@ trait PositionSourcePanels
         $petModules = [];
         foreach (self::POSITION_PANELS as $mode => [$property, $caption, $modules]) {
             if ($mode === 'tesla-fleet') {
-                // Keep reading saved Fleet Telemetry assignments without offering new ones.
                 continue;
             }
             $list = $this->positionPanelList($mode, $property, $modules, $vehicleFields);
@@ -87,6 +86,10 @@ trait PositionSourcePanels
         unset($vehicleModules['tessie']);
         $vehicles = $elements['VehicleSources'];
         $vehicles['items'] = [...array_values($vehicleModules), ...$vehicles['items']];
+        $fleetPanel = $this->existingFleetTelemetryPanel($vehicleFields);
+        if ($fleetPanel !== null) {
+            $vehicles['items'][] = $fleetPanel;
+        }
         $iCloud = $elements['ICloudSources'];
         array_unshift($iCloud['items'], $this->sourceModuleLink('icloud', 'SymconiCloud'));
         $tractive = $elements['TractiveSources'];
@@ -111,6 +114,25 @@ trait PositionSourcePanels
         return $form;
     }
 
+    private function existingFleetTelemetryPanel(array $vehicleFields): ?array
+    {
+        [$property, $caption] = self::POSITION_PANELS['tesla-fleet'];
+        $list = $this->positionPanelList('tesla-fleet', $property, [], $vehicleFields);
+        if ($list['values'] === []) {
+            return null;
+        }
+        $list['add'] = false;
+        $list['delete'] = false;
+        $list['form'] = [$list['form'][0]];
+        foreach ($list['columns'] as &$column) {
+            $column['visible'] = in_array($column['name'], ['SourceName', 'SourcePosition'], true);
+            $column['save'] = true;
+            unset($column['edit']);
+        }
+        unset($column);
+        return ['type' => 'ExpansionPanel', 'name' => $property . 'Section', 'caption' => $caption, 'items' => [$list]];
+    }
+
     private function sourceModuleLink(string $mode, string $caption): array
     {
         $url = self::SOURCE_MODULE_URLS[$mode];
@@ -132,12 +154,11 @@ trait PositionSourcePanels
         $isJSON = PositionConverter::supports($mode);
         $values = $this->positionPanelValues($mode, $property, $modules);
         $add = true;
-        $nameCaption = $mode === 'fressnapf' ? 'Pet name' : 'Name on the map';
-        $name = ['type' => 'ValidationTextBox', 'name' => 'SourceName', 'caption' => $nameCaption];
+        $name = ['type' => 'ValidationTextBox', 'name' => 'SourceName', 'caption' => 'Name on the map'];
         $color = array_diff_key($vehicleFields['VehicleMarkerColor'], ['visible' => true]);
         $color['name'] = 'SourceMarkerColor';
         $columns = [
-            ['name' => 'SourceName', 'caption' => $nameCaption, 'width' => 'auto', 'add' => '', 'save' => true]
+            ['name' => 'SourceName', 'caption' => $name['caption'], 'width' => 'auto', 'add' => '', 'save' => true]
         ];
         $dialog = [$name];
         if ($modules !== []) {

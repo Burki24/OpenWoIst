@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 $selectionID = IPS_CreateInstance($mapModule);
 $selectionMap = IPS\InstanceManager::getInstanceInterface($selectionID);
-$tablet = array_replace($phone, ['id' => 'private-tablet-id', 'name' => 'Tablet', 'location' => null]);
+$tablet = array_replace($phone, ['id' => 'private-tablet-id', 'location' => null]);
 $account->cache = ['success' => true, 'state' => 'authenticated', 'updatedAt' => $now, 'devices' => [$phone, $tablet]];
 $accountsValue = json_encode([['AccountID' => $accountID]], JSON_THROW_ON_ERROR);
 IPS_SetProperty($selectionID, 'Accounts', $accountsValue);
@@ -72,7 +72,22 @@ check(array_column($jsonInputs, 'name') === ['CarPosition']
 check(IPS_GetConfiguration($selectionID) === $before, 'Opening the picker must not modify assignments.');
 
 $initialAccess = bootstrap($selectionMap->GetIPSViewHTML())['options'];
+$aliases = [
+    ['DeviceKey' => $phoneKey, 'Included' => false, 'DisplayName' => ' Test phone A '],
+    ['DeviceKey' => $devices[1]['id'], 'Included' => false, 'DisplayName' => 'Test phone B']
+];
+IPS_SetProperty($selectionID, 'SelectedDevices', json_encode($aliases, JSON_THROW_ON_ERROR));
+IPS_ApplyChanges($selectionID);
+$renamed = source($selectionMap, 'icloud')['objects'];
+[$renamedStatus, $renamedBody] = mapRequest($selectionMap, dirname($initialAccess['page']) . '/state', token: $initialAccess['token']);
+check(array_column($renamed, 'name', 'id') === [$phoneKey => 'Test phone A', $devices[1]['id'] => 'Test phone B']
+    && $renamedStatus === 200 && json_decode($renamedBody, true, 32, JSON_THROW_ON_ERROR)['sources'][0]['objects'] === $renamed
+    && $selectionMap->GetReferenceList() === [$accountID], 'Both outputs name identically named iCloud devices by ID without changing their references or token.');
 $account->fail = true;
+$aliases[0]['DisplayName'] = ' ';
+IPS_SetProperty($selectionID, 'SelectedDevices', json_encode($aliases, JSON_THROW_ON_ERROR));
+IPS_ApplyChanges($selectionID);
+check(source($selectionMap, 'icloud')['objects'][0]['name'] === $phone['name'], 'Removing a custom name restores the cached provider name even if the cache cannot be refreshed.');
 IPS_SetProperty($selectionID, 'ShowAllDevices', false);
 IPS_SetProperty($selectionID, 'SelectedDevices', json_encode([['DeviceKey' => $phoneKey]], JSON_THROW_ON_ERROR));
 IPS_ApplyChanges($selectionID);
@@ -134,6 +149,12 @@ check($updated[2] === $allSources[2] && $allSources[3]['id'] === $updated[3]['id
 $access = bootstrap($selectionMap->GetIPSViewHTML())['options'];
 $view = json_decode(mapRequest($selectionMap, $path, token: $access['token'])[1], true, 32, JSON_THROW_ON_ERROR);
 check($view['sources'] === $updated, 'Both outputs must display the same vehicle list and positions.');
+$cars[1]['CarName'] = 'Distinguished vehicle';
+IPS_SetProperty($selectionID, 'Vehicles', json_encode($cars, JSON_THROW_ON_ERROR));
+IPS_ApplyChanges($selectionID);
+$renamedVehicle = tileState($selectionMap)['sources'][3];
+check($renamedVehicle['objects'][0]['name'] === 'Distinguished vehicle' && $renamedVehicle['id'] === $updated[3]['id']
+    && $selectionMap->GetReferenceList() === [$accountID, $carA, $carB], 'Changing an existing vehicle name preserves the position assignment.');
 $cars[0]['CarMarkerColor'] = -1;
 IPS_SetProperty($selectionID, 'Vehicles', json_encode([$cars[0]], JSON_THROW_ON_ERROR));
 IPS_ApplyChanges($selectionID);

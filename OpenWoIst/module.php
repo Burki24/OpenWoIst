@@ -113,6 +113,7 @@ class OpenWoIst extends IPSModuleStrict
             $this->RegisterPropertyString('VehicleMode', 'off');
             $this->RegisterPropertyString('VehicleJSONFormat', '');
             $this->RegisterPropertyString('VehicleName', 'Vehicle');
+            $this->RegisterPropertyString('DemoVehicleName', '');
             $this->RegisterPropertyString('VehicleTimeFormat', 'default');
             $this->RegisterPropertyString('VehicleDecimalSeparator', '.');
             $this->RegisterPropertyInteger('VehicleMarkerColor', -1);
@@ -325,7 +326,7 @@ class OpenWoIst extends IPSModuleStrict
     private function visualizationState(array $snapshot, bool $ipsView): array
     {
         return [
-            'sources'         => $snapshot['sources'],
+            'sources'         => $this->applyICloudDisplayNames($snapshot['sources']),
             'zones'           => $snapshot['zones'] ?? [],
             'addressProvider' => $snapshot['addressProvider'] ?? '',
             'staleAfter'      => $snapshot['staleAfter'],
@@ -359,7 +360,7 @@ class OpenWoIst extends IPSModuleStrict
             }
             $order = [];
             if (!$reset) {
-                $objects = array_merge([], ...array_column($snapshot['sources'], 'objects'));
+                $objects = array_merge([], ...array_column($this->applyICloudDisplayNames($snapshot['sources']), 'objects'));
                 usort($objects, static fn (array $a, array $b): int => strnatcasecmp($a['name'], $b['name']) ?: strcmp($a['id'], $b['id']));
                 $ids = array_column($objects, 'id');
                 if (count($ids) > 4096 || !in_array($operation['object'], $ids, true)
@@ -622,11 +623,12 @@ class OpenWoIst extends IPSModuleStrict
     {
         $mode = $this->vehicleMode();
         $ids = $this->vehicleVariables();
-        $name = trim($this->ReadPropertyString('VehicleName'));
+        $name = $mode === 'demo' ? trim($this->ReadPropertyString('DemoVehicleName')) : trim($this->ReadPropertyString('VehicleName'));
+        $defaultName = $mode === 'demo' ? $this->Translate('Test vehicle') : 'Vehicle';
         return [
             'mode'             => $mode,
             'kind'             => $mode === 'demo' ? 'demo' : 'vehicle',
-            'name'             => $mode === 'demo' ? $this->Translate('Test vehicle') : ($name !== '' ? $name : 'Vehicle'),
+            'name'             => $name !== '' ? $name : $defaultName,
             'ids'              => $ids,
             'trigger'          => $ids[array_key_last($ids)] ?? 0,
             'markerColor'      => $this->ReadPropertyInteger('VehicleMarkerColor'),

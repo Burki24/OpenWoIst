@@ -87,6 +87,7 @@ $listed = array_column(json_decode($pajMap->formChanges['PajDevices']['values'],
 check(count($listed) === 3 && !$listed[$petA]['PajSelected'] && $listed[$petA]['PajMarkerColor'] === -1, 'Discovery lists all three devices without selecting them automatically.');
 $listed[$petA]['PajSelected'] = true;
 $listed[$petA]['PajMarkerColor'] = 0x123456;
+$listed[$petA]['PajDisplayName'] = 'PAJ map dog';
 $listed[$petA]['MarkerSymbol'] = 'paw';
 $listed[$petB]['PajSelected'] = true;
 $listed[$petB]['PajMarkerColor'] = 0;
@@ -94,7 +95,8 @@ $pajMap->responses = [$pajDeviceResponse];
 $pajMap->RequestAction('LoadPajDevices', json_encode(array_values($listed), JSON_THROW_ON_ERROR));
 $listed = json_decode($pajMap->formChanges['PajDevices']['values'], true, 8, JSON_THROW_ON_ERROR);
 check(array_column($listed, 'PajMarkerColor') === [0, 0x123456, -1] && array_column($listed, 'PajSelected') === [true, true, false]
-    && array_column($listed, 'MarkerSymbol') === ['default', 'paw', 'default'], 'Reloading the device list preserves unsaved selections and individual marker settings.');
+    && array_column($listed, 'MarkerSymbol') === ['default', 'paw', 'default']
+    && array_column($listed, 'PajDisplayName') === ['', 'PAJ map dog', ''], 'Reloading the device list preserves unsaved selections, names and marker settings.');
 IPS_SetProperty($pajMapID, 'PajDevices', json_encode($listed, JSON_THROW_ON_ERROR));
 IPS_ApplyChanges($pajMapID);
 $pajView = bootstrap($pajMap->GetIPSViewHTML())['options'];
@@ -116,7 +118,7 @@ $pajMap->responses = [$pajSuccess([
     $pajReport($petB, 52.49, $pajFixTime), $pajReport($petC, 52.40, $pajFixTime)
 ])];
 OWIS_PollPajGPS($pajMapID);
-$initialDogSource = $pajSources()['PAJ test dog'];
+$initialDogSource = $pajSources()['PAJ map dog'];
 $initialPaj = $initialDogSource['objects'][0];
 check($initialPaj['current'] && $initialPaj['location']['latitude'] === 52.50 && $initialPaj['location']['timestamp'] === $pajFixTime, 'The marker shows the newest valid point and its PAJ measurement time.');
 check(end($pajMap->requests)[2] === ['deviceIDs' => [$petA, $petB]], 'The position request includes only selected devices.');
@@ -128,19 +130,19 @@ OWIS_PollPajGPS($pajMapID);
 $renewal = $pajMap->requests[count($pajMap->requests) - 2];
 check($renewal[0] === 'https://connect.paj-gps.de/api/v1/updatetoken' && $renewal[2] === ['email' => $pajEmail, 'refresh_token' => 'test-paj-refresh-first'], 'An expired session renews its token before retrying the same position request.');
 $updatedPaj = $pajSources();
-$updatedDog = $updatedPaj['PAJ test dog']['objects'][0];
+$updatedDog = $updatedPaj['PAJ map dog']['objects'][0];
 $updatedCat = $updatedPaj['PAJ test cat']['objects'][0];
 check($updatedDog['id'] === $initialPaj['id'] && $updatedDog['markerColor'] === 0x123456 && $updatedDog['location']['latitude'] === 52.52 && $updatedDog['location']['timestamp'] === $pajFixTime + 60, 'The same colored marker moves when PAJ reports a newer point.');
 check(!$updatedCat['current'] && $updatedCat['markerColor'] === 0 && $updatedCat['location']['latitude'] === 52.49, 'An invalid report keeps the previous point and its individual marker color.');
 if (in_array('--paj-motion-fixtures', $argv, true)) {
-    echo json_encode(['initial' => $initialDogSource, 'updated' => $updatedPaj['PAJ test dog']], JSON_THROW_ON_ERROR);
+    echo json_encode(['initial' => $initialDogSource, 'updated' => $updatedPaj['PAJ map dog']], JSON_THROW_ON_ERROR);
     exit(0);
 }
 
 $pajMap->clock += 300;
 $pajMap->responses = [$pajError(503)];
 OWIS_PollPajGPS($pajMapID);
-$offlinePaj = $pajSources()['PAJ test dog']['objects'][0];
+$offlinePaj = $pajSources()['PAJ map dog']['objects'][0];
 check(!$offlinePaj['current'] && $offlinePaj['location'] === $updatedDog['location'], 'Provider failure keeps the last known valid location.');
 
 IPS_SetProperty($pajMapID, 'PajEmail', 'other-paj@example.invalid');

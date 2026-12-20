@@ -124,7 +124,7 @@ $directSources = tileState($directMap)['sources'];
 [$firstDirect, $secondDirect, $unrelated] = array_slice($directSources, 2);
 check(array_slice($directSources, 0, 2) === $directBase
     && count($directSources) === 5 && !$unrelated['available']
-    && $firstDirect['id'] !== $secondDirect['id'] && $firstDirect['name'] === $secondDirect['name'], 'Distinct tracker instances can share a name; duplicate rows and unrelated source variables are ignored.');
+    && $firstDirect['id'] !== $secondDirect['id'] && $firstDirect['name'] === 'Test tracker' && $secondDirect['name'] === 'Test pet', 'The configured pet name distinguishes two tracker instances with the same object name.');
 check($firstDirect['objects'][0]['location'] === $reports['1.14'] + ['accuracy' => 8.0]
     && $secondDirect['objects'][0]['location'] === $reports['1.19'] + ['accuracy' => null]
     && $firstDirect['objects'][0]['markerColor'] === 0x2256A6

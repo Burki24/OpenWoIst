@@ -29,6 +29,12 @@ Die Modulbereiche stehen unter **Fahrzeuge**, **Apple und Google**,
 **Haustiere** sowie **Tracker und Standortgeräte**. Im jeweiligen Modulbereich
 führt die Schaltfläche mit dem Modulnamen zum Modul-Store oder zu GitHub.
 
+Unter **Name auf der Karte** kannst du jedes Gerät und jedes Fahrzeug im
+zugehörigen Formular einzeln benennen. Der Name erscheint auf der Karte und
+in der Objektliste von Kachel und IPSView. Bei leerem Feld verwendet OpenWoIst
+den verfügbaren Namen der Quelle oder einen Standardnamen. Das Feld steht auch
+beim Testfahrzeug und bei bestehenden Tesla-Fleet-Telemetry-Einträgen bereit.
+
 Der Quellenfilter steuert die sichtbaren Marker und Listeneinträge.
 Kachelzugriff umfasst die Standortdaten aller Quellen, die der Instanz
 zugewiesen sind.
@@ -46,9 +52,9 @@ oder mit den Pfeiltasten verschieben. Ein Doppelklick stellt die Standardbreite
 wieder her. Die Aufteilung wird lokal je Instanz und Ausgabe gespeichert.
 Mit **Alle anzeigen** passt die Karte alle sichtbaren Positionen in den Ausschnitt ein.
 Überlappende Marker fächern sich automatisch auf. Linien zeigen zu den
-gemeldeten Positionen. Bei vielen überlappenden Markern oder wenig Platz
-öffnet der Zähler eine Liste der betroffenen Objekte. Beim Zoomen, Filtern
-und nach Positionsmeldungen passt sich die Darstellung an.
+gemeldeten Positionen. Der Kartennachweis bleibt dabei frei. Bei wenig
+Platz öffnet der Zähler eine Liste der betroffenen Objekte. Beim Zoomen,
+Filtern und nach Positionsmeldungen passt sich die Darstellung an.
 
 ## Apple-Geräte auswählen
 
@@ -57,6 +63,9 @@ einzuschränken, unter **iCloud** die Option **Alle Geräte anzeigen** deaktivie
 und die gewünschten Geräte in der Spalte **Ausgewählt** markieren. Nach einer
 neuen Kontozuordnung die Konfiguration übernehmen und das Formular erneut öffnen,
 um die Geräteliste aus dem Cache zu laden.
+
+Bei Apple-Geräten steht der **Name auf der Karte** neben dem Namen aus dem
+iCloud-Cache, damit sich auch gleichnamige Geräte zuordnen lassen.
 
 Der Formularbereich **GoogleCloud** zeigt den Status der Standortanbindung an.
 Für GoogleCloud ist derzeit keine Standortquelle angeschlossen.
@@ -78,9 +87,9 @@ Ein Kürzel besteht aus bis zu drei Buchstaben oder Ziffern. Beide Karten
 zeigen dieselben Kürzel und Symbole.
 
 **Designer-Standard** verwendet die Farbe aus dem jeweiligen Designer.
-Ein gestrichelter Rand kennzeichnet letzte bekannte Positionen mit eigener
-Markerfarbe. Mit **Letzte bekannte Positionen immer gestrichelt umranden**
-gilt der Rand in der jeweiligen Karte auch für Marker in Designer-Farbe.
+Unter **Gestrichelter Rand für letzte bekannte Positionen** wählt jeder
+Designer separat **Aus**, **Nur bei individueller Markerfarbe** oder
+**Bei allen letzten bekannten Positionen**.
 
 Unter **OpenFreeMap** lassen sich Darstellungsmodus, helle und dunkle
 Kartenstile, Detailstufen, Beschriftungssprache und Kartenfarben
@@ -114,9 +123,9 @@ Löschfunktion im Instanzformular.
 Installiere das [Symcon-Modul Tractive GPS](https://www.symcon.de/de/module-store/demel41-tractivegps/)
 und richte dort deine Tracker ein. Öffne danach **Haustiere → Tractive GPS**
 und wähle unter **Hinzufügen** je Tracker die vorhandene
-Geräteinstanz. In der Liste kannst du den **Haustiernamen** und die
-**Markerfarbe** je Tracker bearbeiten. Bei leerem Haustiernamen verwendet die
-Liste beim Öffnen den Namen der Geräteinstanz. OpenWoIst findet die
+Geräteinstanz. In der Liste kannst du **Name auf der Karte** und
+**Markerfarbe** je Tracker bearbeiten. Bei leerem Feld verwendet OpenWoIst
+den Namen der Geräteinstanz. OpenWoIst findet die
 Positionsvariablen automatisch und zeigt die Position nach dem
 nächsten vollständigen Bericht in Kachel und IPSView an. Geprüft sind die
 Variablenverträge von Tractive GPS 1.14 und 1.19 Beta.
@@ -129,8 +138,8 @@ direkte Geräteauswahl.
 
 Richte den Tracker im [Symcon-Modul Fressnapf Tracker](https://www.symcon.de/de/module-store/bgersmann-fressnapftracker/)
 ein. Füge unter **Haustiere → Fressnapf Tracker** je Gerät einen Eintrag hinzu
-und wähle die vorhandene Quellinstanz. Haustiername und Markerfarbe lassen
-sich pro Gerät bearbeiten. Der Namensvorschlag stammt aus der lokalen
+und wähle die vorhandene Quellinstanz. **Name auf der Karte** und
+**Markerfarbe** lassen sich pro Gerät bearbeiten. Der Namensvorschlag stammt aus der lokalen
 Variable `Name` oder dem Namen der Geräteinstanz.
 
 Die Position erscheint nach einem vollständigen Bericht mit beiden
