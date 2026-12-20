@@ -47,7 +47,7 @@ trait MapColorGuide
                 $unused[] = $caption;
             }
         }
-        $markerAreas = ['Current device position', 'Current vehicle position', 'Last valid position of a source'];
+        $markerAreas = ['Current device position', 'Current vehicle position', 'Last known position without an individual marker color'];
         foreach (array_values($this->mapColorFields($markers)) as $i => $caption) {
             $legend[($i + 8) . ' · ' . $caption] = $this->Translate($markerAreas[$i]);
         }
@@ -71,6 +71,7 @@ trait MapColorGuide
         foreach ($palettes as $title => $fields) {
             $items[] = ['type' => 'Label', 'caption' => $title . ' – ' . implode(', ', $fields)];
         }
+        $items[] = ['type' => 'Label', 'caption' => $this->Translate('A dashed border marks the last known position of a device with an individual marker color, or all last known positions when enabled.')];
         $items[] = ['type' => 'Label', 'caption' => $this->Translate('The light and dark palettes color the corresponding visible vector layers when custom map colors are enabled.')];
         if ($unused !== []) {
             $items[] = ['type' => 'Label', 'caption' => $this->Translate('Additional shared style colors without an assigned element in this view') . ' – ' . implode(', ', $unused)];
@@ -124,9 +125,11 @@ trait MapColorGuide
     <rect x="379" y="86" width="20" height="38" rx="4" fill="#fff" stroke="#ccd7da"/>
     <path d="M381 105h16" stroke="#ccd7da"/>
     <text x="384" y="100" font-size="13">+</text><text x="384" y="118" font-size="13">−</text>
-    <circle cx="140" cy="128" r="7" fill="#17636c" stroke="#fff" stroke-width="2"/>
-    <rect x="266" y="117" width="14" height="14" rx="4" fill="#ae4e25" stroke="#fff" stroke-width="2"/>
-    <circle cx="336" cy="164" r="7" fill="#626f74" stroke="#fff" stroke-width="2"/>
+    <circle cx="140" cy="128" r="10" fill="#17636c" stroke="#fff" stroke-width="2"/>
+    <text x="140" y="131" font-size="8" font-weight="bold" text-anchor="middle" fill="#fff">AB</text>
+    <rect x="263" y="114" width="20" height="20" rx="4" fill="#ae4e25" stroke="#fff" stroke-width="2"/>
+    <path d="M268 127v2m10-2v2m-11-2v-3l1-1 2-4h6l2 4 1 1v3zm1-4h10" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="336" cy="164" r="10" fill="#626f74" stroke="#fff" stroke-width="2" stroke-dasharray="3 2"/>
     <rect x="422" y="80" width="187" height="111" rx="7" fill="#fff" stroke="#ccd7da"/>
     <text x="435" y="101" font-size="13" font-weight="bold">$objects</text>
     <text x="435" y="118" font-size="12">$device</text>

@@ -25,6 +25,7 @@ require_once __DIR__ . '/../libs/LocationSnapshot.php';
 require_once __DIR__ . '/../libs/LocationZones.php';
 require_once __DIR__ . '/../libs/MapColorGuide.php';
 require_once __DIR__ . '/../libs/MapDesign.php';
+require_once __DIR__ . '/../libs/MarkerAppearance.php';
 require_once __DIR__ . '/../libs/OrderedPositionUpdates.php';
 require_once __DIR__ . '/../libs/PajGPSClient.php';
 require_once __DIR__ . '/../libs/PajSources.php';
@@ -53,6 +54,7 @@ use OpenWoIst\LocationSnapshot;
 use OpenWoIst\LocationZones;
 use OpenWoIst\MapColorGuide;
 use OpenWoIst\MapDesign;
+use OpenWoIst\MarkerAppearance;
 use OpenWoIst\OrderedPositionUpdates;
 use OpenWoIst\PajSources;
 use OpenWoIst\PositionConverter;
@@ -114,6 +116,8 @@ class OpenWoIst extends IPSModuleStrict
             $this->RegisterPropertyString('VehicleTimeFormat', 'default');
             $this->RegisterPropertyString('VehicleDecimalSeparator', '.');
             $this->RegisterPropertyInteger('VehicleMarkerColor', -1);
+            $this->RegisterPropertyString('VehicleMarkerSymbol', 'default');
+            $this->RegisterPropertyString('VehicleMarkerInitials', '');
             foreach (['VehiclePosition', 'VehicleLatitude', 'VehicleLongitude', 'VehicleTimestamp'] as $ident) {
                 $this->RegisterPropertyInteger($ident, 0);
             }
@@ -173,6 +177,7 @@ class OpenWoIst extends IPSModuleStrict
         {
             $form = $this->configureDeviceSelection($this->configureVehicleForm($this->LoadConfigurationForm()));
             $form = $this->configureTractiveForm($form);
+            $form['elements'] = $this->configureMarkerLists($form['elements']);
             $form = $this->configurePositionPanels($form);
             $form = $this->configureICloudZoneImportForm($form);
             $form['elements'] = $this->SetFormFieldVisibility($form['elements'], ['TractiveSetupRequired'], IPS_GetInstanceListByModuleID(TractivePosition::DEVICE_MODULE) === []);
@@ -416,7 +421,7 @@ class OpenWoIst extends IPSModuleStrict
                 $key = LocationSnapshot::key('icloud', $id);
                 $source = $this->readAccount($id, $key, $old[$key]['objects'] ?? [], $now, $selectedDevices);
                 $source['objects'] = array_map(static fn (array $object): array => LocationSnapshot::withMarkerColor(
-                    $object,
+                    $object + MarkerAppearance::objectFields($deviceSettings[$object['id']] ?? []),
                     $deviceSettings[$object['id']]['MarkerColor'] ?? null
                 ), $source['objects']);
                 $sources[] = $source;
@@ -562,7 +567,8 @@ class OpenWoIst extends IPSModuleStrict
             && $fix !== null && ($previous['timestamp'] ?? null) === $fix['timestamp']) {
             $fix = $previous;
         }
-        $source['objects'][] = LocationSnapshot::withMarkerColor(LocationSnapshot::object($key, $name, $fix, $previous, true), $position['markerColor']);
+        $object = LocationSnapshot::object($key, $name, $fix, $previous, true) + $position['markerAppearance'];
+        $source['objects'][] = LocationSnapshot::withMarkerColor($object, $position['markerColor']);
         return $source;
     }
 
@@ -624,6 +630,10 @@ class OpenWoIst extends IPSModuleStrict
             'ids'              => $ids,
             'trigger'          => $ids[array_key_last($ids)] ?? 0,
             'markerColor'      => $this->ReadPropertyInteger('VehicleMarkerColor'),
+            'markerAppearance' => MarkerAppearance::objectFields([
+                'MarkerSymbol'   => $this->ReadPropertyString('VehicleMarkerSymbol'),
+                'MarkerInitials' => $this->ReadPropertyString('VehicleMarkerInitials')
+            ]),
             'timeFormat'       => $this->ReadPropertyString('VehicleTimeFormat'),
             'decimalSeparator' => $this->ReadPropertyString('VehicleDecimalSeparator')
         ];
@@ -662,6 +672,7 @@ class OpenWoIst extends IPSModuleStrict
                 'ids'              => $ids,
                 'trigger'          => $ids[array_key_last($ids)],
                 'markerColor'      => LocationSnapshot::markerColor($row['CarMarkerColor'] ?? null),
+                'markerAppearance' => MarkerAppearance::objectFields($row),
                 'timeFormat'       => is_string($row['CarTimeFormat'] ?? null) ? $row['CarTimeFormat'] : 'default',
                 'decimalSeparator' => is_string($row['CarDecimalSeparator'] ?? null) ? $row['CarDecimalSeparator'] : '.'
             ];
@@ -693,6 +704,7 @@ class OpenWoIst extends IPSModuleStrict
                 'ids'              => [$id],
                 'trigger'          => $id,
                 'markerColor'      => LocationSnapshot::markerColor($row['TrackerMarkerColor'] ?? null),
+                'markerAppearance' => MarkerAppearance::objectFields($row),
                 'timeFormat'       => 'default',
                 'decimalSeparator' => '.'
             ];

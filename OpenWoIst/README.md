@@ -59,17 +59,23 @@ Für GoogleCloud ist derzeit keine Standortquelle angeschlossen.
 
 ## Kachel und IPSView gestalten
 
-Der **Kachel-Designer** bietet Symcon-Farben, Schriftgröße, Markerfarben
-und ein eigenes OpenFreeMap-Profil. Im **IPSView-Designer** stehen der
-gemeinsame IPSView-Stil mit Schrift und Farben sowie eigene Markerfarben
-zur Verfügung. Eine Farbkarte mit Legende zeigt in jedem Designer, wo
+Der **Kachel-Designer** bietet Symcon-Farben, Schriftgröße und ein eigenes
+OpenFreeMap-Profil. Im **IPSView-Designer** steht der gemeinsame IPSView-Stil
+mit Schrift und Farben zur Verfügung. Unter **Kartenmarker** legst du für
+jede Ausgabe die Markerfarben und den **Markerdurchmesser in Pixeln** fest.
+Eine Farbkarte mit Legende zeigt in jedem Designer, wo
 die Einstellungen wirken.
 
 In den Gerätelisten unter **iCloud** und **Fahrzeuge** lässt sich pro Eintrag eine
 **Markerfarbe** wählen. Sie gilt für Karte und Objektliste in Kachel und IPSView.
-Ein gestrichelter Rand kennzeichnet einen individuell gefärbten Marker mit einer
-letzten bekannten Position. **Designer-Standard** übernimmt wieder die Farbe
-aus dem jeweiligen Designer.
+Über **Markersymbol** wählst du im selben Dialog ein Symbol oder **Kürzel**.
+Ein Kürzel besteht aus bis zu drei Buchstaben oder Ziffern. Beide Karten
+zeigen dieselben Kürzel und Symbole.
+
+**Designer-Standard** verwendet die Farbe aus dem jeweiligen Designer.
+Ein gestrichelter Rand kennzeichnet letzte bekannte Positionen mit eigener
+Markerfarbe. Mit **Letzte bekannte Positionen immer gestrichelt umranden**
+gilt der Rand in der jeweiligen Karte auch für Marker in Designer-Farbe.
 
 Unter **OpenFreeMap** lassen sich Darstellungsmodus, helle und dunkle
 Kartenstile, Detailstufen, Beschriftungssprache und Kartenfarben

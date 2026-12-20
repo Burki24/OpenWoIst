@@ -45,7 +45,14 @@
         geoapify: '<a href="https://www.geoapify.com/" target="_blank" rel="noopener">Geoapify</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>'
     };
     let activeAddressCredit = '';
-    const icon = L.divIcon({className: 'location-marker', html: '<span class="symbol" aria-hidden="true"></span>', iconSize: [22, 22], iconAnchor: [11, 11]});
+    const markerPaths = {
+        car: 'M4 16v3m16-3v3M4 10l2-5h12l2 5M3 16v-4l1-2h16l1 2v4zm4-3h1m8 0h1',
+        person: 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-8 10v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2',
+        phone: 'M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm3 15h2',
+        paw: 'M12 20c-2 0-3 1-5 0-2-1-2-3 0-5l3-3a3 3 0 0 1 4 0l3 3c2 2 2 4 0 5-2 1-3 0-5 0zM3 11l1 1m3-7 1 2m4-4v3m5-1-1 2m5 4-1 1'
+    };
+    let markerSize = 0;
+    let markerIcon;
 
     root.style.setProperty('--symc-tile-header-inset', (options.tileHeaderInset || 0) + 'px');
     root.style.setProperty('--symc-tile-action-inset', (options.tileActionInset || 0) + 'px');
@@ -248,6 +255,36 @@
         }
     }
 
+    function decorateMarker(node, object) {
+        const symbol = node.querySelector('.symbol');
+        const initials = object.markerInitials || '';
+        const iconName = Object.hasOwn(markerPaths, object.markerSymbol) ? object.markerSymbol : '';
+        if (symbol.dataset.initials !== initials || symbol.dataset.icon !== iconName) {
+            symbol.dataset.initials = initials;
+            symbol.dataset.icon = iconName;
+            symbol.replaceChildren();
+            if (initials) {
+                const label = element('span', 'marker-initials', initials);
+                label.dataset.length = String(Array.from(initials.replace(/\p{M}/gu, '')).length);
+                symbol.append(label);
+            } else if (iconName) {
+                const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                const path = document.createElementNS(svg.namespaceURI, 'path');
+                svg.setAttribute('viewBox', '0 0 24 24');
+                path.setAttribute('d', markerPaths[iconName]);
+                svg.append(path);
+                symbol.append(svg);
+            }
+        }
+        if (initials || iconName) {
+            const channels = getComputedStyle(symbol).backgroundColor.match(/[\d.]+/g).slice(0, 3)
+                .map(value => value / 255)
+                .map(value => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4);
+            const luminance = .2126 * channels[0] + .7152 * channels[1] + .0722 * channels[2];
+            symbol.style.color = luminance > .179 ? '#000' : '#fff';
+        }
+    }
+
     function syncMarkers() {
         const active = new Set();
         for (const {source, object, stale} of shown) {
@@ -257,17 +294,19 @@
             active.add(id);
             let marker = markers.get(id);
             if (!marker) {
-                marker = L.marker(point, {icon, autoPanOnFocus: false}).addTo(markerLayer);
+                marker = L.marker(point, {icon: markerIcon, autoPanOnFocus: false}).addTo(markerLayer);
                 marker.on('click', () => selectObject(id, false));
                 markers.set(id, marker);
             } else if (!marker.getLatLng().equals(point, 0)) {
                 marker.setLatLng(point);
             }
+            if (marker.options.icon !== markerIcon) marker.setIcon(markerIcon);
             const node = marker.getElement();
             node.dataset.kind = source.kind;
             node.dataset.stale = String(stale);
             node.dataset.selected = String(id === selected);
             applyMarkerColor(node, object.markerColor);
+            decorateMarker(node, object);
             node.setAttribute('aria-label', object.name);
             node.title = [object.name, zoneText(object), addressText(object)].filter(Boolean).join('\n');
             marker.setZIndexOffset(id === selected ? 1000 : 0);
@@ -463,6 +502,18 @@
         const style = byId('map-presentation');
         const css = presentation?.css || '';
         if (style.textContent !== css) style.textContent = css;
+        const size = presentation?.markerSize ?? 22;
+        if (markerSize !== size) {
+            markerSize = size;
+            root.style.setProperty('--openwoist-marker-size', size + 'px');
+            markerIcon = L.divIcon({
+                className: 'location-marker',
+                html: '<span class="symbol" aria-hidden="true"></span>',
+                iconSize: [size, size],
+                iconAnchor: [size / 2, size / 2]
+            });
+        }
+        root.classList.toggle('outline-stale-markers', presentation?.staleMarkerOutline === true);
         if (vectorController && presentation?.basemap) void vectorController.update(presentation.basemap);
     }
 

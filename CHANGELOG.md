@@ -6,6 +6,11 @@ in einer Karteninstanz. Quellen lassen sich einzeln auswählen und farblich
 kennzeichnen. Adressauflösung und Zonen sind optional. Symcon 9.0 oder neuer
 wird benötigt.
 
+## Neu
+
+- Kartenmarker können je Gerät ein Kürzel oder ein Symbol anzeigen.
+- Kachel- und IPSView-Designer bieten jeweils eine eigene Markergröße und einen gestrichelten Rand für alle letzten bekannten Positionen.
+
 ## Fixes
 
 - Der Zonenimport liest die vollständige Formularliste und erlaubt gleichnamige Zonen mit unterschiedlichen Kreisen.

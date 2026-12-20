@@ -6,6 +6,10 @@ namespace OpenWoIst;
 
 trait MapDesign
 {
+    private const DEFAULT_MARKER_SIZE = 22;
+    private const MINIMUM_MARKER_SIZE = 18;
+    private const MAXIMUM_MARKER_SIZE = 42;
+
     private const POSITION_COLORS = [
         'DeviceColor'  => [0x17636C, 'Device marker color'],
         'VehicleColor' => [0xAE4E25, 'Vehicle marker color'],
@@ -36,10 +40,30 @@ trait MapDesign
         $this->RegisterPropertyInteger('TileFontSize', 14);
         foreach (['Tile', 'IPSView'] as $prefix) {
             $this->RegisterOpenFreeMapProperties($prefix);
+            $this->RegisterPropertyInteger($prefix . 'MarkerSize', self::DEFAULT_MARKER_SIZE);
+            $this->RegisterPropertyBoolean($prefix . 'StaleMarkerOutline', false);
             foreach (self::POSITION_COLORS as $name => [$default]) {
                 $this->RegisterPropertyInteger($prefix . $name, $default);
             }
         }
+    }
+
+    private function configureMarkerLists(array $items): array
+    {
+        foreach ($items as &$item) {
+            if ($item['type'] === 'List') {
+                foreach ($item['columns'] as $column) {
+                    if (($column['edit']['type'] ?? '') === 'SelectColor' && str_ends_with($column['name'], 'MarkerColor')) {
+                        $item = MarkerAppearance::listFields($item);
+                        break;
+                    }
+                }
+            } elseif (isset($item['items'])) {
+                $item['items'] = $this->configureMarkerLists($item['items']);
+            }
+        }
+        unset($item);
+        return $items;
     }
 
     private function mapDesigner(bool $ipsView): array
@@ -53,7 +77,7 @@ trait MapDesign
             $output[] = ['type' => 'Label', 'caption' => 'Set the reachable HTTP(S) server origin if the IPSView client cannot infer it.'];
             $output[] = ['type' => 'CheckBox', 'name' => 'IPSViewUseTileMap', 'caption' => 'Use the tile basemap profile',
                 'onChange'      => 'OWIS_UpdateIPSViewBasemapForm($id, $IPSViewUseTileMap);'];
-            $output[] = ['type' => 'Label', 'caption' => 'The IPSView style and marker colors are independent of the basemap profile.'];
+            $output[] = ['type' => 'Label', 'caption' => 'The IPSView style and markers are independent of the basemap profile.'];
         }
 
         $style = $ipsView ? $this->IPSViewStyleFormItems() : $this->VisualizationThemeFormItems();
@@ -72,8 +96,13 @@ trait MapDesign
             'items'   => [
                 ...$output,
                 ['type' => 'ExpansionPanel', 'caption' => $ipsView ? 'IPSView style' : 'Tile style', 'items' => $style],
-                ['type' => 'Label', 'caption' => 'These colors apply to devices without an individual marker color.'],
-                ...$markers,
+                ['type' => 'ExpansionPanel', 'caption' => 'Map markers', 'items' => [
+                    ['type'       => 'NumberSpinner', 'name' => $prefix . 'MarkerSize', 'caption' => 'Marker diameter in pixels',
+                        'minimum' => self::MINIMUM_MARKER_SIZE, 'maximum' => self::MAXIMUM_MARKER_SIZE],
+                    ['type' => 'CheckBox', 'name' => $prefix . 'StaleMarkerOutline', 'caption' => 'Always outline last known positions with a dashed border'],
+                    ['type' => 'Label', 'caption' => 'These colors apply to devices without an individual marker color.'],
+                    ...$markers
+                ]],
                 $basemap,
                 $this->mapColorGuide($ipsView, $style, $markers, $basemap)
             ]
@@ -91,6 +120,11 @@ trait MapDesign
             $value = max(0, min(0xFFFFFF, $this->ReadPropertyInteger($prefix . $name)));
             $css .= sprintf('--openwoist-%s:#%06x;', $variable, $value);
         }
-        return ['css' => $css . '}', 'basemap' => $this->ReadOpenFreeMapDesign($basemapPrefix)];
+        return [
+            'css'                => $css . '}',
+            'basemap'            => $this->ReadOpenFreeMapDesign($basemapPrefix),
+            'markerSize'         => max(self::MINIMUM_MARKER_SIZE, min(self::MAXIMUM_MARKER_SIZE, $this->ReadPropertyInteger($prefix . 'MarkerSize'))),
+            'staleMarkerOutline' => $this->ReadPropertyBoolean($prefix . 'StaleMarkerOutline')
+        ];
     }
 }

@@ -8,7 +8,7 @@ import {setTimeout as delay} from 'node:timers/promises';
 
 const chrome = process.env.OPENWOIST_CHROME;
 assert.ok(chrome, 'Set OPENWOIST_CHROME to a Chromium executable.');
-const fixture = JSON.parse(execFileSync('php', ['tests/run.php', '--visualization-fixtures', '--tracker-fixture', '--zone-fixture'], {maxBuffer: 4 * 1024 * 1024}));
+const fixture = JSON.parse(execFileSync('php', ['tests/run.php', '--visualization-fixtures', '--tracker-fixture', '--zone-fixture', '--marker-appearance'], {maxBuffer: 4 * 1024 * 1024}));
 const usePaj = process.argv.includes('--paj');
 const useMapShare = process.argv.includes('--mapshare');
 const provider = usePaj ? 'PAJ GPS' : (useMapShare ? 'Garmin MapShare' : 'Garmin LiveTrack');
@@ -219,6 +219,21 @@ try {
         assert.deepEqual(tracker, {title: 'OwnTracks test device\nTracker test zone\n' + expectedAddress, name: 'OwnTracks test device',
             zone: 'Tracker test zone', address: expectedAddress, escaped: true,
             attribution: true, circles: 1, color: 'rgb(34, 86, 166)'});
+        for (const scheme of ['light', 'dark']) {
+            await call('Emulation.setEmulatedMedia', {features: [{name: 'prefers-color-scheme', value: scheme}]});
+            const markers = await inspect(`const tracker = d.querySelector('.location-marker[title^="OwnTracks test device"]');
+                const demo = d.querySelector('.location-marker[data-kind="demo"]');
+                const stale = d.querySelector('.location-marker[data-kind="icloud"][data-stale="true"]');
+                const initials = tracker.querySelector('.marker-initials');
+                return {initials: initials.textContent, initialsInk: w.getComputedStyle(initials).color,
+                    icon: demo.querySelector('svg')?.parentElement.dataset.icon,
+                    size: demo.getBoundingClientRect().width, anchor: Number.parseFloat(demo.style.marginLeft),
+                    staleBorder: w.getComputedStyle(stale.querySelector('.symbol')).borderTopStyle};`);
+            const size = mode === 'tile' ? 34 : 26;
+            assert.deepEqual(markers, {initials: 'ÄB3', initialsInk: 'rgb(255, 255, 255)', icon: 'car', size,
+                anchor: -size / 2, staleBorder: mode === 'tile' ? 'solid' : 'dashed'});
+        }
+        await call('Emulation.setEmulatedMedia', {features: []});
         const compact = await geometry();
         assert.ok(compact.mapHeight >= 72 && compact.listLeft >= compact.mapRight, `${mode} must give the compact map room beside the list: ${JSON.stringify(compact)}`);
         assert.ok(compact.listBottom <= 189 && compact.toolbarHeight <= 32, `${mode} toolbar and list must fit inside the viewport.`);
@@ -300,6 +315,10 @@ try {
         const beforeMotion = await motionMarker();
         const nextState = mode === 'tile' ? tileState : JSON.parse(initialIPSViewState);
         nextState.sources = nextState.sources.map(source => source.id === motion.updated.id ? motion.updated : source);
+        const updatedTracker = nextState.sources.find(source => source.kind === 'tracker').objects[0];
+        updatedTracker.markerColor = 0xffea95;
+        updatedTracker.markerInitials = 'CD';
+        nextState.presentation.markerSize = 30;
         if (mode === 'tile') {
             await inspect(`w.handleMessage(${JSON.stringify(nextState)});`);
         } else {
@@ -308,6 +327,10 @@ try {
         await until(async () => (await motionMarker()).position !== beforeMotion.position, `${mode} ${provider} marker must move after the simulated update.`);
         assert.deepEqual({...(await motionMarker()), position: beforeMotion.position}, beforeMotion);
         assert.equal(beforeMotion.color, usePaj ? 'rgb(18, 52, 86)' : 'rgb(85, 138, 204)');
+        const updatedMarker = await inspect(`const marker = d.querySelector('.location-marker[title^="OwnTracks test device"]');
+            const label = marker.querySelector('.marker-initials');
+            return {text: label.textContent, ink: w.getComputedStyle(label).color, size: marker.getBoundingClientRect().width};`);
+        assert.deepEqual(updatedMarker, {text: 'CD', ink: 'rgb(0, 0, 0)', size: 30});
 
         await inspect('d.documentElement.style.setProperty("--openwoist-font-size", "28px");');
         assert.ok((await geometry()).mapHeight >= 72, `${mode} must keep a compact map at the largest tile font.`);

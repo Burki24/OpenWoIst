@@ -61,14 +61,35 @@ $panels = array_column($form['elements'], null, 'caption');
 foreach (['Tile designer' => 'Tile', 'IPSView designer' => 'IPSView'] as $label => $prefix) {
     $designer = $panels[$label];
     $items = array_column($designer['items'], null, 'caption');
+    $markers = array_column($items['Map markers']['items'], null, 'name');
     $guide = $items['OpenWoIst color guide']['items'];
     $image = $guide[1];
     $svg = base64_decode(explode(',', $image['image'], 2)[1], true);
     check($image['name'] === $prefix . 'MapColorGuide' && $image['width'] === '100%', 'Each designer has a responsive color guide.');
-    check(str_contains($svg, $items['Vehicle marker color']['caption']) && str_contains($svg, '<title>' . $label . '</title>'), 'The guide uses the actual field caption and the output name.');
+    check(str_contains($svg, $markers[$prefix . 'VehicleColor']['caption']) && str_contains($svg, '<title>' . $label . '</title>'), 'The guide uses the actual field caption and the output name.');
+    check($markers[$prefix . 'MarkerSize']['minimum'] === 18 && isset($markers[$prefix . 'StaleMarkerOutline']), 'Each designer exposes separate size and last known position settings.');
     check(str_contains($svg, 'Helle Kartenfarben') && str_contains($svg, 'Dunkle Kartenfarben'), 'Shared basemap palette captions are taken from the active translation catalog.');
     check(!str_contains($svg, '<script') && !str_contains($svg, $token), 'Color guides consist of synthetic, self-contained graphics.');
 }
+
+check($tile['presentation']['markerSize'] === 22 && $ips['presentation']['markerSize'] === 22, 'Existing designers keep their initial marker size.');
+$accountDeviceKey = $tile['sources'][0]['objects'][0]['id'];
+$references = IPS_GetReferenceList($mapID);
+IPS_SetProperty($mapID, 'SelectedDevices', json_encode([['DeviceKey' => $accountDeviceKey, 'Included' => true, 'MarkerSymbol' => 'initials', 'MarkerInitials' => ' ÄB3 ']], JSON_THROW_ON_ERROR));
+IPS_SetProperty($mapID, 'VehicleMarkerSymbol', 'car');
+IPS_SetProperty($mapID, 'TileMarkerSize', 34);
+IPS_SetProperty($mapID, 'IPSViewMarkerSize', 26);
+IPS_SetProperty($mapID, 'IPSViewStaleMarkerOutline', true);
+IPS_ApplyChanges($mapID);
+[$status, $customBody] = mapRequest($map, $rootPath . '/state', token: $token);
+$custom = json_decode($customBody, true, 64, JSON_THROW_ON_ERROR);
+$customTile = tileState($map);
+check($status === 200 && $custom['sources'] === $customTile['sources'] && GetValueString($htmlID) === $frame && IPS_GetReferenceList($mapID) === $references, 'Marker settings keep source identities, references, and the IPSView loader.');
+check($custom['sources'][0]['objects'][0]['markerInitials'] === 'ÄB3' && $custom['sources'][1]['objects'][0]['markerSymbol'] === 'car', 'Both outputs get the selected initials and symbol.');
+check($custom['presentation']['markerSize'] === 26 && $customTile['presentation']['markerSize'] === 34
+    && $custom['presentation']['staleMarkerOutline'] && !$customTile['presentation']['staleMarkerOutline'], 'Size and outline settings are independent of the inherited basemap.');
+check(OpenWoIst\MarkerAppearance::objectFields(['MarkerSymbol' => 'initials', 'MarkerInitials' => '<i>']) === [], 'Malformed initials fall back to the default marker.');
+check(OpenWoIst\MarkerAppearance::objectFields(['MarkerSymbol' => 'custom', 'MarkerInitials' => 'AB']) === [], 'Unknown icons fall back to the default marker.');
 
 OWIS_NextDemoPosition($mapID);
 [$status, $updatedBody] = mapRequest($map, $rootPath . '/state', token: $token);

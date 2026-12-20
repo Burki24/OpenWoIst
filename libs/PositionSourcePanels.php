@@ -190,7 +190,7 @@ trait PositionSourcePanels
             $columns[] = ['name' => $field, 'visible' => false, 'add' => $default, 'save' => true];
         }
         $dialog[] = $color;
-        return [
+        return MarkerAppearance::listFields([
             'type'                        => 'List',
             'name'                        => $property,
             'caption'                     => 'Configured devices',
@@ -201,7 +201,7 @@ trait PositionSourcePanels
             'values'                      => $values,
             'columns'                     => $columns,
             'form'                        => $dialog
-        ];
+        ]);
     }
 
     private function positionPanelValues(string $mode, string $property, array $modules): array
@@ -299,6 +299,7 @@ trait PositionSourcePanels
                     'ids'              => $ids,
                     'trigger'          => $ids[$triggerField] ?? 0,
                     'markerColor'      => LocationSnapshot::markerColor($row['SourceMarkerColor'] ?? null),
+                    'markerAppearance' => MarkerAppearance::objectFields($row),
                     'timeFormat'       => is_string($row['SourceTimeFormat'] ?? null) ? $row['SourceTimeFormat'] : 'default',
                     'decimalSeparator' => is_string($row['SourceDecimalSeparator'] ?? null) ? $row['SourceDecimalSeparator'] : '.'
                 ];
@@ -386,7 +387,7 @@ trait PositionSourcePanels
                     'SourceName'        => $row['TrackerName'] ?? '',
                     'SourcePosition'    => $row['TrackerPosition'] ?? 0,
                     'SourceMarkerColor' => $row['TrackerMarkerColor'] ?? -1
-                ];
+                ] + array_intersect_key($row, MarkerAppearance::DEFAULTS);
                 if (!$this->appendPositionPanelRow($configuration, $mode, $converted)) {
                     $remaining[] = $row;
                 }
@@ -407,6 +408,12 @@ trait PositionSourcePanels
                     $original = 'Vehicle' . $suffix;
                     if (isset($configuration->{$original})) {
                         $single['Car' . $suffix] = $configuration->{$original};
+                    }
+                }
+                foreach (MarkerAppearance::DEFAULTS as $field => $default) {
+                    $original = 'Vehicle' . $field;
+                    if (isset($configuration->{$original}) && $configuration->{$original} !== $default) {
+                        $single[$field] = $configuration->{$original};
                     }
                 }
                 if (!is_string($single['CarName'] ?? null) || trim($single['CarName']) === '') {
@@ -433,7 +440,7 @@ trait PositionSourcePanels
         if (($row['LegacySingle'] ?? false) === true) {
             $converted['LegacySingle'] = true;
         }
-        return $converted;
+        return $converted + array_intersect_key($row, MarkerAppearance::DEFAULTS);
     }
 
     private function appendPositionPanelRow(\stdClass $configuration, string $mode, array $row, bool $first = false): bool

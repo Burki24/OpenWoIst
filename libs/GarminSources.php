@@ -115,6 +115,12 @@ trait GarminSources
         $list['form'][2]['validate'] = GarminLiveTrackClient::SHARE_LINK_PATTERN;
         foreach ($list['form'] as &$field) {
             $field['caption'] = $this->Translate($field['caption']);
+            if (isset($field['options'])) {
+                foreach ($field['options'] as &$option) {
+                    $option['caption'] = $this->Translate($option['caption']);
+                }
+                unset($option);
+            }
         }
         unset($field);
         // The dialog owns the ID so no list column default can replace it on add.
@@ -137,11 +143,12 @@ trait GarminSources
             $name = is_string($row['GarminName'] ?? null) ? trim($row['GarminName']) : '';
             $key = LocationSnapshot::key('garmin', $this->InstanceID, $entry);
             $sources[$key] ??= [
-                'provider'    => 'LiveTrack',
-                'name'        => $name === '' ? 'Garmin LiveTrack' : $name,
-                'markerColor' => LocationSnapshot::markerColor($row['GarminMarkerColor'] ?? null),
-                'session'     => $session,
-                'binding'     => $session === null ? null : hash('sha256', $session['url'])
+                'provider'         => 'LiveTrack',
+                'name'             => $name === '' ? 'Garmin LiveTrack' : $name,
+                'markerColor'      => LocationSnapshot::markerColor($row['GarminMarkerColor'] ?? null),
+                'markerAppearance' => MarkerAppearance::objectFields($row),
+                'session'          => $session,
+                'binding'          => $session === null ? null : hash('sha256', $session['url'])
             ];
         }
         return $sources;
@@ -161,11 +168,12 @@ trait GarminSources
             $feed['password'] = is_string($row['MapSharePassword'] ?? null) ? $row['MapSharePassword'] : '';
             $key = LocationSnapshot::key('mapshare', $this->InstanceID, $feed['url']);
             $sources[$key] ??= [
-                'provider'    => 'MapShare',
-                'name'        => $name === '' ? 'Garmin MapShare' : $name,
-                'markerColor' => LocationSnapshot::markerColor($row['MapShareMarkerColor'] ?? null),
-                'session'     => $feed,
-                'binding'     => hash('sha256', json_encode($feed, JSON_THROW_ON_ERROR))
+                'provider'         => 'MapShare',
+                'name'             => $name === '' ? 'Garmin MapShare' : $name,
+                'markerColor'      => LocationSnapshot::markerColor($row['MapShareMarkerColor'] ?? null),
+                'markerAppearance' => MarkerAppearance::objectFields($row),
+                'session'          => $feed,
+                'binding'          => hash('sha256', json_encode($feed, JSON_THROW_ON_ERROR))
             ];
         }
         return $sources;
@@ -186,7 +194,8 @@ trait GarminSources
                 $poll = [];
             }
             $active = $poll['active'] ?? false;
-            $object = LocationSnapshot::object($key, $row['name'], $poll['fix'] ?? null, $previous[$key]['objects'][0]['location'] ?? null, $active);
+            $object = LocationSnapshot::object($key, $row['name'], $poll['fix'] ?? null, $previous[$key]['objects'][0]['location'] ?? null, $active)
+                + $row['markerAppearance'];
             $sources[] = [
                 'id'        => $key,
                 'kind'      => 'tracker',

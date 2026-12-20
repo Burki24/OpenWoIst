@@ -34,7 +34,7 @@ trait ICloudDeviceSelection
                 $settings[$key] = [
                     'Included'    => ($row['Included'] ?? true) === true,
                     'MarkerColor' => LocationSnapshot::markerColor($row['MarkerColor'] ?? null) ?? -1
-                ];
+                ] + MarkerAppearance::settings($row);
             }
         }
         return $settings;
@@ -78,11 +78,11 @@ trait ICloudDeviceSelection
                 $model = is_string($device['model'] ?? null) ? trim($device['model']) : '';
                 $caption = ($name !== '' ? $name : $this->Translate('Apple device')) . ($model !== '' ? ' (' . $model . ')' : '');
                 $rows[$key] = ['DeviceKey' => $key, 'DeviceLabel' => $caption . ' — ' . $account]
-                    + ($settings[$key] ?? ['Included' => false, 'MarkerColor' => -1]);
+                    + ($settings[$key] ?? (['Included' => false, 'MarkerColor' => -1] + MarkerAppearance::DEFAULTS));
             }
         }
         foreach ($settings as $key => $device) {
-            if ($device['Included'] || $device['MarkerColor'] !== -1) {
+            if ($device['Included'] || $device['MarkerColor'] !== -1 || MarkerAppearance::settings($device) !== MarkerAppearance::DEFAULTS) {
                 $rows[$key] ??= ['DeviceKey' => $key, 'DeviceLabel' => $this->Translate('Unavailable Apple device')] + $device;
             }
         }

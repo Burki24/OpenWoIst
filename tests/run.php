@@ -113,6 +113,7 @@ IPS_SetProperty($mapID, 'VehicleMode', 'demo');
 IPS_ApplyChanges($mapID);
 
 if (in_array('--tile-fixture', $argv, true) || in_array('--visualization-fixtures', $argv, true)) {
+    $customMarkers = in_array('--marker-appearance', $argv, true);
     for ($i = 0; $i < 24; $i++) {
         $device = $phone;
         $device['id'] = 'extra-' . $i;
@@ -135,7 +136,15 @@ if (in_array('--tile-fixture', $argv, true) || in_array('--visualization-fixture
         SetValueString($trackerPosition, json_encode(['lat' => 52.508, 'lon' => 13.38, 'tst' => $now, 'acc' => 5], JSON_THROW_ON_ERROR));
         IPS_SetProperty($mapID, 'Trackers', json_encode([
             ['TrackerName' => 'OwnTracks test device', 'TrackerPosition' => $trackerPosition, 'TrackerMarkerColor' => 0x2256A6]
+            + ($customMarkers ? ['MarkerSymbol' => 'initials', 'MarkerInitials' => 'ÄB3'] : [])
         ], JSON_THROW_ON_ERROR));
+        IPS_ApplyChanges($mapID);
+    }
+    if ($customMarkers) {
+        IPS_SetProperty($mapID, 'VehicleMarkerSymbol', 'car');
+        IPS_SetProperty($mapID, 'TileMarkerSize', 34);
+        IPS_SetProperty($mapID, 'IPSViewMarkerSize', 26);
+        IPS_SetProperty($mapID, 'IPSViewStaleMarkerOutline', true);
         IPS_ApplyChanges($mapID);
     }
     if (in_array('--zone-fixture', $argv, true)) {

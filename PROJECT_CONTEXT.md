@@ -208,6 +208,12 @@ Hochkantansicht. Lokal bleiben 85 px Kartenhöhe in der Kachel mit Titel und
 in den Browser-Testframes. Die Abnahme der kompakten Ausgabe in den nativen
 Hosts steht aus.
 
+Die Markeroptionen wurden mit synthetischen OwnTracks- und Fahrzeugpositionen
+in beiden Browser-Testframes geprüft. Kürzel, Symbole, getrennte Größen und
+gestrichelte Ränder funktionieren auch bei 288 × 189 px im hellen und dunklen
+Farbschema. Die Browserprüfung deckt Positionsupdates, Mausradzoom und
+Listenscrollen ab. Die Prüfung dieses Stands in den nativen Hosts steht aus.
+
 ## Beta-Abnahme von 0.32 am 04.12.2026
 
 - `bcaa035` ließ sich über die Modulverwaltung auf einem frischen Symcon 9.0

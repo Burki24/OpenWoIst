@@ -82,7 +82,7 @@ trait PajSources
                 'PajDeviceName'  => $name === '' ? $this->Translate('PAJ GPS device') : $name,
                 'PajSelected'    => ($row['PajSelected'] ?? false) === true,
                 'PajMarkerColor' => LocationSnapshot::markerColor($row['PajMarkerColor'] ?? null) ?? -1
-            ];
+            ] + MarkerAppearance::settings($row);
         }
         return $devices;
     }
@@ -91,7 +91,8 @@ trait PajSources
     {
         $accountKey = hash('sha256', $account['email']);
         $saved = $this->pajRows($rows, $accountKey);
-        $values = array_filter($saved, static fn (array $row): bool => $row['PajSelected'] || $row['PajMarkerColor'] !== -1);
+        $values = array_filter($saved, static fn (array $row): bool => $row['PajSelected'] || $row['PajMarkerColor'] !== -1
+            || MarkerAppearance::settings($row) !== MarkerAppearance::DEFAULTS);
         foreach ($names as $id => $name) {
             $values[$id] = [
                 'PajDeviceID'    => $id,
@@ -99,7 +100,7 @@ trait PajSources
                 'PajDeviceName'  => $name === '' ? $this->Translate('PAJ GPS device') : $name,
                 'PajSelected'    => $saved[$id]['PajSelected'] ?? false,
                 'PajMarkerColor' => $saved[$id]['PajMarkerColor'] ?? -1
-            ];
+            ] + MarkerAppearance::settings($saved[$id] ?? []);
         }
         usort($values, static fn (array $left, array $right): int => strnatcasecmp($left['PajDeviceName'], $right['PajDeviceName']));
         return $values;
@@ -221,7 +222,8 @@ trait PajSources
         foreach ($this->configuredPajSources($account) as $key => $row) {
             $fix = $fixes[$row['PajDeviceID']] ?? null;
             $name = $row['PajDeviceName'];
-            $object = LocationSnapshot::object($key, $name, $fix, $previous[$key]['objects'][0]['location'] ?? null, $fix !== null);
+            $object = LocationSnapshot::object($key, $name, $fix, $previous[$key]['objects'][0]['location'] ?? null, $fix !== null)
+                + MarkerAppearance::objectFields($row);
             $sources[] = [
                 'id'        => $key,
                 'kind'      => 'tracker',

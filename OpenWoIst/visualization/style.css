@@ -201,14 +201,32 @@ button:disabled { opacity: var(--ipsview-role-disabled-opacity, .55); cursor: de
 [data-stale="true"] .symbol { --default-marker-color: var(--old); }
 .location-marker .symbol {
     box-sizing: border-box;
-    width: 22px;
-    height: 22px;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
     margin: 0;
     border: 2px solid #fff;
     box-shadow: 0 1px 5px #0008;
 }
+.outline-stale-markers .location-marker[data-stale="true"] .symbol,
 .location-marker.has-marker-color[data-stale="true"] .symbol { border-style: dashed; }
 .location-marker[data-selected="true"] .symbol { outline: 2px solid var(--accent); outline-offset: 2px; }
+.marker-initials {
+    font: 700 calc(var(--openwoist-marker-size) * .55) / 1 system-ui, sans-serif;
+    white-space: nowrap;
+}
+.marker-initials[data-length="2"] { font-size: calc(var(--openwoist-marker-size) * .41); }
+.marker-initials[data-length="3"] { font-size: calc(var(--openwoist-marker-size) * .29); }
+.location-marker .symbol svg {
+    width: 78%;
+    height: 78%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.1;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
 
 .leaflet-container { font-family: inherit; }
 .leaflet-control-zoom a {

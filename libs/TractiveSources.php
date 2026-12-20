@@ -25,7 +25,7 @@ trait TractiveSources
                 'TractiveInstance'    => $id,
                 'TractivePetName'     => $name,
                 'TractiveMarkerColor' => LocationSnapshot::markerColor($row['TractiveMarkerColor'] ?? null) ?? -1
-            ];
+            ] + MarkerAppearance::settings($row);
         }
         foreach ($form['elements'] as &$element) {
             if (($element['name'] ?? '') !== 'TractiveSources') {
@@ -48,7 +48,7 @@ trait TractiveSources
         foreach ($this->tractiveTrackerRows() as $row) {
             $id = $row['TractiveInstance'] ?? null;
             if (is_int($id) && $id > 0) {
-                $trackers[$id] ??= LocationSnapshot::markerColor($row['TractiveMarkerColor'] ?? null) ?? -1;
+                $trackers[$id] ??= $row;
             }
         }
         return $trackers;
@@ -108,7 +108,7 @@ trait TractiveSources
     {
         $bindings = $this->tractiveBindings();
         $sources = [];
-        foreach ($configured as $id => $color) {
+        foreach ($configured as $id => $row) {
             $key = LocationSnapshot::key('tractive', $id);
             $previous = $old[$key]['objects'][0] ?? [];
             $previousFix = $previous['location'] ?? null;
@@ -119,7 +119,8 @@ trait TractiveSources
             if ($available && ($update['tracker'] ?? null) === $id && $update['location']['timestamp'] > ($previousFix['timestamp'] ?? 0)) {
                 $fix = $update['location'];
             }
-            $object = LocationSnapshot::withMarkerColor(LocationSnapshot::object($key, $name, $fix, $previousFix, true), $color);
+            $object = LocationSnapshot::object($key, $name, $fix, $previousFix, true) + MarkerAppearance::objectFields($row);
+            $object = LocationSnapshot::withMarkerColor($object, $row['TractiveMarkerColor'] ?? null);
             $sources[] = ['id' => $key, 'kind' => 'tracker', 'name' => $name, 'available' => $available, 'objects' => [$object]];
         }
         return $sources;

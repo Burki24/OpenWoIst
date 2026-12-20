@@ -87,12 +87,14 @@ $listed = array_column(json_decode($pajMap->formChanges['PajDevices']['values'],
 check(count($listed) === 3 && !$listed[$petA]['PajSelected'] && $listed[$petA]['PajMarkerColor'] === -1, 'Discovery lists all three devices without selecting them automatically.');
 $listed[$petA]['PajSelected'] = true;
 $listed[$petA]['PajMarkerColor'] = 0x123456;
+$listed[$petA]['MarkerSymbol'] = 'paw';
 $listed[$petB]['PajSelected'] = true;
 $listed[$petB]['PajMarkerColor'] = 0;
 $pajMap->responses = [$pajDeviceResponse];
 $pajMap->RequestAction('LoadPajDevices', json_encode(array_values($listed), JSON_THROW_ON_ERROR));
 $listed = json_decode($pajMap->formChanges['PajDevices']['values'], true, 8, JSON_THROW_ON_ERROR);
-check(array_column($listed, 'PajMarkerColor') === [0, 0x123456, -1] && array_column($listed, 'PajSelected') === [true, true, false], 'Reloading the device list preserves unsaved selections and individual colors.');
+check(array_column($listed, 'PajMarkerColor') === [0, 0x123456, -1] && array_column($listed, 'PajSelected') === [true, true, false]
+    && array_column($listed, 'MarkerSymbol') === ['default', 'paw', 'default'], 'Reloading the device list preserves unsaved selections and individual marker settings.');
 IPS_SetProperty($pajMapID, 'PajDevices', json_encode($listed, JSON_THROW_ON_ERROR));
 IPS_ApplyChanges($pajMapID);
 $pajView = bootstrap($pajMap->GetIPSViewHTML())['options'];

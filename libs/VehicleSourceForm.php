@@ -40,16 +40,18 @@ trait VehicleSourceForm
         $json = $this->isJSONVehicleMode($mode);
         $fields = $mode === 'fields';
         return [
-            'VehicleJSONFormat'  => $json,
-            'VehicleAssignments' => $json || $fields,
-            'VehiclePosition'    => $json,
-            'VehicleLatitude'    => $fields,
-            'VehicleLongitude'   => $fields,
-            'VehicleTimestamp'   => $fields,
-            'VehicleAdvanced'    => PositionConverter::supports($mode),
-            'VehicleMarkerColor' => $json || $fields || $mode === 'demo',
-            'MoveTestVehicle'    => $mode === 'demo',
-            'CheckVehicleSource' => $json || $fields
+            'VehicleJSONFormat'     => $json,
+            'VehicleAssignments'    => $json || $fields,
+            'VehiclePosition'       => $json,
+            'VehicleLatitude'       => $fields,
+            'VehicleLongitude'      => $fields,
+            'VehicleTimestamp'      => $fields,
+            'VehicleAdvanced'       => PositionConverter::supports($mode),
+            'VehicleMarkerColor'    => $json || $fields || $mode === 'demo',
+            'VehicleMarkerSymbol'   => $json || $fields || $mode === 'demo',
+            'VehicleMarkerInitials' => $json || $fields || $mode === 'demo',
+            'MoveTestVehicle'       => $mode === 'demo',
+            'CheckVehicleSource'    => $json || $fields
         ];
     }
 
@@ -64,7 +66,10 @@ trait VehicleSourceForm
             $items = array_column($panel['items'], null, 'name');
             $legacy = $items['ExistingVehicleSettings']['items'];
             $items['Vehicles'] = $this->additionalVehicleForm($items['Vehicles'], array_column($legacy, null, 'name'));
-            $items['ExistingVehicleSettings']['items'] = $this->legacyVehicleOptions($legacy, $selectedMode, $format);
+            $items['ExistingVehicleSettings']['items'] = [
+                ...$this->legacyVehicleOptions($legacy, $selectedMode, $format),
+                ...MarkerAppearance::formFields('Vehicle')
+            ];
             $panel['items'] = array_values($items);
             break;
         }

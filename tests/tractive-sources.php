@@ -46,12 +46,13 @@ $trackerID = IPS_CreateInstance($tractiveDevice);
 $directItems = array_column($tractivePanel($directMap)['items'], null, 'name');
 $directList = $directItems['TractiveTrackers'];
 $directColumns = array_column($directList['columns'], null, 'name');
-check(array_keys($directColumns) === ['TractiveInstance', 'TractivePetName', 'TractiveMarkerColor']
+check(array_keys($directColumns) === ['TractiveInstance', 'TractivePetName', 'TractiveMarkerColor', 'MarkerSymbol', 'MarkerInitials']
     && $directColumns['TractiveInstance']['edit']['type'] === 'SelectInstance'
     && $directColumns['TractiveInstance']['edit']['validModules'] === [$tractiveDevice]
     && $directColumns['TractivePetName']['edit']['type'] === 'ValidationTextBox'
+    && $directColumns['MarkerSymbol']['add'] === 'default' && $directColumns['MarkerInitials']['add'] === ''
     && $directList['add'] && $directList['delete']
-    && !$directItems['TractiveSetupRequired']['visible'], 'The map offers multiple original Tractive devices with optional marker colors.');
+    && !$directItems['TractiveSetupRequired']['visible'], 'The map offers multiple original Tractive devices with optional marker settings.');
 
 $sourceIDs = [];
 foreach (['LastPositionMessage', 'LastLatitude', 'LastLongitude', 'PositionUncertainty', 'LastUpdate'] as $ident) {
@@ -84,7 +85,7 @@ IPS_SetProperty($directMapID, 'TractiveTrackers', $trackerConfiguration);
 IPS_ApplyChanges($directMapID);
 $list = array_column($tractivePanel($directMap)['items'], null, 'name')['TractiveTrackers'];
 check(!$list['loadValuesFromConfiguration'] && $list['values'][0]['TractivePetName'] === 'Test tracker'
-    && $list['values'][1] === $rows[1] && $list['values'][2]['TractivePetName'] === ''
+    && array_intersect_key($list['values'][1], $rows[1]) === $rows[1] && $list['values'][2]['TractivePetName'] === ''
     && IPS_GetProperty($directMapID, 'TractiveTrackers') === $trackerConfiguration, 'The list suggests the source instance name, keeps a custom pet name, and does not rewrite saved rows.');
 $watch = (new ReflectionMethod($directMap, 'GetMessageList'))->invoke($directMap);
 foreach ([...array_values($sourceIDs), ...array_values($secondSources)] as $id) {
