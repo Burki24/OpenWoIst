@@ -212,7 +212,10 @@ Die Markeroptionen wurden mit synthetischen OwnTracks- und Fahrzeugpositionen
 in beiden Browser-Testframes geprüft. Kürzel, Symbole, getrennte Größen und
 gestrichelte Ränder funktionieren auch bei 288 × 189 px im hellen und dunklen
 Farbschema. Die Browserprüfung deckt Positionsupdates, Mausradzoom und
-Listenscrollen ab. Die Prüfung dieses Stands in den nativen Hosts steht aus.
+Listenscrollen ab. Auf dem Produktivsystem mit 0.47 (`59d8f0e`) hat der
+Benutzer Kürzel, Autosymbol und gestrichelte Ränder in IPSView Desktop
+bestätigt. 42 px waren ihm dort zu klein. Die native Kachelabnahme blieb
+offen. Temporäre Markerwerte wurden vollständig zurückgesetzt.
 
 ## Beta-Abnahme von 0.32 am 04.12.2026
 

@@ -186,6 +186,7 @@ button:disabled { opacity: var(--ipsview-role-disabled-opacity, .55); cursor: de
 .object-name { font-weight: 650; }
 .object-detail { font-size: .85rem; color: var(--muted); }
 .location-zone { stroke: var(--accent); fill: var(--accent); }
+.leaflet-openwoist-zone-labels-pane { z-index: 550; pointer-events: none; }
 .location-zone-label { color: var(--ink); background: var(--panel); border-color: var(--border); pointer-events: none; }
 
 .symbol {

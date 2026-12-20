@@ -8,7 +8,7 @@ trait MapDesign
 {
     private const DEFAULT_MARKER_SIZE = 22;
     private const MINIMUM_MARKER_SIZE = 18;
-    private const MAXIMUM_MARKER_SIZE = 42;
+    private const MAXIMUM_MARKER_SIZE = 96;
 
     private const POSITION_COLORS = [
         'DeviceColor'  => [0x17636C, 'Device marker color'],

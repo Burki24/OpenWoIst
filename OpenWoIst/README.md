@@ -63,6 +63,7 @@ Der **Kachel-Designer** bietet Symcon-Farben, Schriftgröße und ein eigenes
 OpenFreeMap-Profil. Im **IPSView-Designer** steht der gemeinsame IPSView-Stil
 mit Schrift und Farben zur Verfügung. Unter **Kartenmarker** legst du für
 jede Ausgabe die Markerfarben und den **Markerdurchmesser in Pixeln** fest.
+Du kannst einen Durchmesser von 18 bis 96 Pixeln wählen. Der Standard beträgt 22 Pixel.
 Eine Farbkarte mit Legende zeigt in jedem Designer, wo
 die Einstellungen wirken.
 

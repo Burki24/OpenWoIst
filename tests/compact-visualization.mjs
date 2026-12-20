@@ -128,6 +128,7 @@ try {
     });
     let sequence = 0;
     const pending = new Map();
+    const interceptionErrors = [];
     function call(method, params = {}) {
         return new Promise((resolve, reject) => {
             const id = ++sequence;
@@ -146,7 +147,10 @@ try {
             const style = {version: 8, sources: {}, layers: [{id: 'background', type: 'background', paint: {'background-color': '#e0ebe7'}}]};
             void call('Fetch.fulfillRequest', {requestId: message.params.requestId, responseCode: 200,
                 responseHeaders: [{name: 'Content-Type', value: 'application/json'}, {name: 'Access-Control-Allow-Origin', value: '*'}],
-                body: Buffer.from(JSON.stringify(style)).toString('base64')});
+                body: Buffer.from(JSON.stringify(style)).toString('base64')}).catch(error => {
+                // Chromium can cancel the style request while the view navigates or reloads.
+                if (error.message !== 'Invalid InterceptionId.') interceptionErrors.push(error);
+            });
         }
     });
     await call('Fetch.enable', {patterns: [{urlPattern: 'https://tiles.openfreemap.org/styles/*'}]});
@@ -215,10 +219,12 @@ try {
                 escaped: !row?.querySelector('.location-address i'),
                 attribution: Boolean(d.querySelector('.leaflet-control-attribution a[href="https://www.geoapify.com/"]')),
                 circles: d.querySelectorAll('path.location-zone').length,
+                zoneLabelsBelowMarkers: Number(w.getComputedStyle(d.querySelector('.location-zone-label').parentElement).zIndex)
+                    < Number(w.getComputedStyle(marker.parentElement).zIndex),
                 color: marker && w.getComputedStyle(marker.querySelector('.symbol')).backgroundColor};`);
         assert.deepEqual(tracker, {title: 'OwnTracks test device\nTracker test zone\n' + expectedAddress, name: 'OwnTracks test device',
             zone: 'Tracker test zone', address: expectedAddress, escaped: true,
-            attribution: true, circles: 1, color: 'rgb(34, 86, 166)'});
+            attribution: true, circles: 1, zoneLabelsBelowMarkers: true, color: 'rgb(34, 86, 166)'});
         for (const scheme of ['light', 'dark']) {
             await call('Emulation.setEmulatedMedia', {features: [{name: 'prefers-color-scheme', value: scheme}]});
             const markers = await inspect(`const tracker = d.querySelector('.location-marker[title^="OwnTracks test device"]');
@@ -318,7 +324,8 @@ try {
         const updatedTracker = nextState.sources.find(source => source.kind === 'tracker').objects[0];
         updatedTracker.markerColor = 0xffea95;
         updatedTracker.markerInitials = 'CD';
-        nextState.presentation.markerSize = 30;
+        const enlargedSize = mode === 'tile' ? 72 : 96;
+        nextState.presentation.markerSize = enlargedSize;
         if (mode === 'tile') {
             await inspect(`w.handleMessage(${JSON.stringify(nextState)});`);
         } else {
@@ -330,7 +337,12 @@ try {
         const updatedMarker = await inspect(`const marker = d.querySelector('.location-marker[title^="OwnTracks test device"]');
             const label = marker.querySelector('.marker-initials');
             return {text: label.textContent, ink: w.getComputedStyle(label).color, size: marker.getBoundingClientRect().width};`);
-        assert.deepEqual(updatedMarker, {text: 'CD', ink: 'rgb(0, 0, 0)', size: 30});
+        assert.deepEqual(updatedMarker, {text: 'CD', ink: 'rgb(0, 0, 0)', size: enlargedSize});
+
+        await inspect('d.querySelector("#fit").click();');
+        const zoomWithLargeMarkers = await inspect(`return [...d.querySelectorAll('.location-marker')].every(marker =>
+            marker.style.transform && !marker.style.transform.includes('NaN'));`);
+        assert.ok(zoomWithLargeMarkers, `${mode} fitting large markers must keep valid map coordinates.`);
 
         await inspect('d.documentElement.style.setProperty("--openwoist-font-size", "28px");');
         assert.ok((await geometry()).mapHeight >= 72, `${mode} must keep a compact map at the largest tile font.`);
@@ -386,6 +398,7 @@ try {
         console.log(`${mode}: wide layout divider, keyboard adjustment and independent stored width passed.`);
         console.log(`${mode}: ${Math.floor(compact.mapHeight)}px map at 288×189, ${provider} update, zoom, scroll, status filter and ordering passed.`);
     }
+    assert.deepEqual(interceptionErrors, [], 'Unexpected errors while serving the test map style.');
 } finally {
     socket?.close();
     browser.kill();

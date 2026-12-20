@@ -9,10 +9,11 @@ wird benötigt.
 ## Neu
 
 - Kartenmarker können je Gerät ein Kürzel oder ein Symbol anzeigen.
-- Kachel- und IPSView-Designer bieten jeweils eine eigene Markergröße und einen gestrichelten Rand für alle letzten bekannten Positionen.
+- Kachel- und IPSView-Designer bieten jeweils eine eigene Markergröße bis 96 Pixel und einen gestrichelten Rand für alle letzten bekannten Positionen.
 
 ## Fixes
 
+- Zonenbeschriftungen überdecken keine Gerätemarker mehr.
 - Der Zonenimport liest die vollständige Formularliste und erlaubt gleichnamige Zonen mit unterschiedlichen Kreisen.
 - Quellen- und Positionsfilter verwenden auch im geöffneten Menü die Farben des Kachel-Skins.
 - In IPSView lassen sich **Alle**, **Online** und **Offline** direkt anklicken.

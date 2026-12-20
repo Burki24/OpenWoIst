@@ -38,6 +38,8 @@
         .setView(saved?.center || [32, 10], saved?.zoom || 2);
     L.control.zoom({position: 'topright'}).addTo(map);
     map.attributionControl.setPrefix(false);
+    const zoneLabelPane = 'openwoist-zone-labels';
+    map.createPane(zoneLabelPane);
     const zoneLayer = L.featureGroup().addTo(map);
     const markerLayer = L.layerGroup().addTo(map);
     const addressCredits = {
@@ -162,7 +164,10 @@
         const bounds = points.length ? L.latLngBounds(points) : zoneLayer.getBounds();
         if (!bounds.isValid()) return;
         hasView = true;
-        map.fitBounds(bounds, {padding: [30, 30], maxZoom: 15, animate: false});
+        const margin = points.length ? Math.max(30, Math.ceil(markerSize / 2) + 4) : 30;
+        const viewport = map.getSize();
+        const padding = [Math.min(margin, Math.floor(viewport.x * .4)), Math.min(margin, Math.floor(viewport.y * .4))];
+        map.fitBounds(bounds, {padding, maxZoom: 15, animate: false});
         saveView();
     }
 
@@ -240,7 +245,9 @@
         zoneLayer.clearLayers();
         for (const zone of zones) {
             L.circle(coordinates(zone), {radius: zone.radius, fillOpacity: .12, weight: 2, interactive: false, className: 'location-zone'})
-                .bindTooltip(element('span', '', zone.name), {permanent: true, direction: 'center', className: 'location-zone-label'})
+                .bindTooltip(element('span', '', zone.name), {
+                    permanent: true, direction: 'center', pane: zoneLabelPane, className: 'location-zone-label'
+                })
                 .addTo(zoneLayer);
         }
     }
