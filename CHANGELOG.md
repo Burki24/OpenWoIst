@@ -1,6 +1,6 @@
 # Unveröffentlicht
 
-**Erste öffentliche Beta.** OpenWoIst zeigt mehrere Standortquellen auf einer
+**Erste Stable-Fassung 1.0.** OpenWoIst zeigt mehrere Standortquellen auf einer
 gemeinsamen Karte in der Symcon-Kachel und in IPSView. Die Einrichtung erfolgt
 in einer Karteninstanz. Quellen lassen sich einzeln auswählen und farblich
 kennzeichnen. Adressauflösung und Zonen sind optional. Symcon 9.0 oder neuer
@@ -17,33 +17,6 @@ wird benötigt.
 - Kartenmarker können je Gerät ein Kürzel oder ein Symbol anzeigen.
 - Kachel- und IPSView-Designer bieten jeweils eine eigene Markergröße bis 96 Pixel und einen gestrichelten Rand für alle letzten bekannten Positionen.
 - Überlappende Marker fächern sich in Kachel und IPSView automatisch auf. Bei zu wenig Platz sind die Objekte über einen Zähler auswählbar.
-
-## Fixes
-
-- Aufgefächerte Marker und Gruppenzähler halten den Kartennachweis frei.
-- Tractive-Marker verwenden den in OpenWoIst eingetragenen Haustiernamen.
-- Zonenbeschriftungen weichen Gerätemarkern und ihren Verbindungslinien aus. Beim Zoomen wird das Auffächern für den neuen Maßstab berechnet.
-- Der Zonenimport liest die vollständige Formularliste und erlaubt gleichnamige Zonen mit unterschiedlichen Kreisen.
-- Quellen- und Positionsfilter verwenden auch im geöffneten Menü die Farben des Kachel-Skins.
-- In IPSView lassen sich **Alle**, **Online** und **Offline** direkt anklicken.
-- Eine bereits ermittelte Adresse bleibt für die letzte bekannte Position sichtbar.
-- Die Kachel nutzt den Platz über der Karte, wenn der Host den Titel ausblendet.
-- Im Formular lassen sich Garmin-LiveTrack-Einträge über **Hinzufügen** anlegen.
-- OpenWoIst bietet ein einziges Modul für die Karteninstanz an.
-- OpenWoIst-Instanzen lassen sich unter Symcon 9.1 anlegen und konfigurieren.
-- Bei geringer Höhe bleiben Karte und scrollbare Objektliste nebeneinander
-  sichtbar. Die Bedienelemente passen in eine Zeile.
-- Die Fahrzeugliste bietet **Eine JSON-Variable** oder **Drei Positionsvariablen**
-  an. Unter **Weitere Standortgeräte** erklärt das Formular, welche Daten
-  OpenWoIst-JSON benötigt.
-- Die Anbieterbereiche erklären, wo eine Symcon-Instanz, ein Freigabelink
-  oder eine Positionsvariable benötigt wird.
-- Tesla-Livetelemetrie wird im Formular über **Tessie** eingerichtet. Der
-  separate JSON-Eintrag für **Tesla Fleet Telemetry** entfällt. Bereits
-  gespeicherte Zuordnungen werden weiterhin ausgewertet.
-
-## Neu
-
 - Zonen aus iCloud Anwesenheit lassen sich mit Vorschau und Duplikatprüfung übernehmen.
 - In großen Kacheln und breiten IPSView-Ansichten lässt sich der Trenner zwischen Karte und Objektliste verschieben.
 - Die Objektliste lässt sich in Kachel und IPSView manuell sortieren und nach
@@ -107,3 +80,30 @@ wird benötigt.
 - Kachel und IPSView haben eigene Designer für Schrift, Farben und Marker
   sowie jeweils eine Farbkarte mit Legende. IPSView kann das OpenFreeMap-Profil
   der Kachel übernehmen oder ein eigenes Profil verwenden.
+
+## Fixes
+
+- Der IPSView-Designer füllt beim Kopieren einer Stilvorgabe oder eines
+  Medienprofils den benutzerdefinierten Stil vor. Erst **Übernehmen** speichert.
+  **Verwerfen** stellt den gespeicherten Stil wieder her.
+- Aufgefächerte Marker und Gruppenzähler halten den Kartennachweis frei.
+- Tractive-Marker verwenden den in OpenWoIst eingetragenen Haustiernamen.
+- Zonenbeschriftungen weichen Gerätemarkern und ihren Verbindungslinien aus. Beim Zoomen wird das Auffächern für den neuen Maßstab berechnet.
+- Der Zonenimport liest die vollständige Formularliste und erlaubt gleichnamige Zonen mit unterschiedlichen Kreisen.
+- Quellen- und Positionsfilter verwenden auch im geöffneten Menü die Farben des Kachel-Skins.
+- In IPSView lassen sich **Alle**, **Online** und **Offline** direkt anklicken.
+- Eine bereits ermittelte Adresse bleibt für die letzte bekannte Position sichtbar.
+- Die Kachel nutzt den Platz über der Karte, wenn der Host den Titel ausblendet.
+- Im Formular lassen sich Garmin-LiveTrack-Einträge über **Hinzufügen** anlegen.
+- OpenWoIst bietet ein einziges Modul für die Karteninstanz an.
+- OpenWoIst-Instanzen lassen sich unter Symcon 9.1 anlegen und konfigurieren.
+- Bei geringer Höhe bleiben Karte und scrollbare Objektliste nebeneinander
+  sichtbar. Die Bedienelemente passen in eine Zeile.
+- Die Fahrzeugliste bietet **Eine JSON-Variable** oder **Drei Positionsvariablen**
+  an. Unter **Weitere Standortgeräte** erklärt das Formular, welche Daten
+  OpenWoIst-JSON benötigt.
+- Die Anbieterbereiche erklären, wo eine Symcon-Instanz, ein Freigabelink
+  oder eine Positionsvariable benötigt wird.
+- Tesla-Livetelemetrie wird im Formular über **Tessie** eingerichtet. Der
+  separate JSON-Eintrag für **Tesla Fleet Telemetry** entfällt. Bereits
+  gespeicherte Zuordnungen werden weiterhin ausgewertet.

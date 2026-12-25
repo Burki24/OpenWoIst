@@ -395,4 +395,18 @@ und 360 × 640, 600 × 400, 800 × 480, 1024 × 600, 1280 × 800 und 1920 × 108
 Die Tests prüfen die erzeugten HTML-Dokumente mit lokalem Kartenstil, echte
 Mausradereignisse über Karte und Liste in beide Richtungen, Kollisionsflächen,
 Touch, Filter, Gruppenauswahl, Reihenfolge und dynamische Daten.
-Die Prüfung in den nativen Clients steht für diesen Stand noch aus.
+Der Anwender hat die Abnahme von Beta 0.54 (`d2504188`) auf Symcon 9 und 10
+bestätigt. Der vorherige Produktivnachweis für 0.52 bleibt separat dokumentiert.
+
+## Vorbereitung der ersten Stable-Fassung 1.0
+
+Nach dem regulären `dev`-Update mit Helper-Bundle 3.30.14 bestanden
+OpenWoIst 0.55 (`935d5206`) und SymconiCloud 0.69 (`88e2374c`) die Abnahme
+in der Symcon-9.1-Testkonsole. Geprüft wurden **Kopieren**, **Verwerfen** und
+**Übernehmen** mit der Stilvorgabe „Wasser“, einem Stilprofil und einer
+`.ipsView`-Mediendatei. Kopieren füllte die Formularfelder vor, Verwerfen
+stellte den gespeicherten Stand wieder her und erst Übernehmen speicherte.
+Das Haussteuerungsprofil blieb unverändert.
+
+Der Stable-Entwurf enthält die deutschen und englischen Versionshinweise.
+Der geprüfte 1.0-Commit auf `main` und das Veröffentlichungsdatum stehen aus.

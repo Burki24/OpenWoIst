@@ -84,6 +84,11 @@ Du kannst einen Durchmesser von 18 bis 96 Pixeln wählen. Der Standard beträgt 
 Eine Farbkarte mit Legende zeigt in jedem Designer, wo
 die Einstellungen wirken.
 
+Im IPSView-Designer kannst du eine Stilvorgabe oder einen Medienstil über
+**In benutzerdefinierten Stil übernehmen** als Ausgangspunkt nutzen. Passe
+die kopierten Werte bei Bedarf an. **Übernehmen** speichert den Stil.
+**Verwerfen** stellt die gespeicherte Stilquelle und ihre Werte wieder her.
+
 In den Gerätelisten unter **iCloud** und **Fahrzeuge** lässt sich pro Eintrag eine
 **Markerfarbe** wählen. Sie gilt für Karte und Objektliste in Kachel und IPSView.
 Über **Markersymbol** wählst du im selben Dialog ein Symbol oder **Kürzel**.
