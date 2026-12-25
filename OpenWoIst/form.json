@@ -780,6 +780,26 @@
                                 "minimum": 1,
                                 "maximum": 1000000
                             }
+                        },
+                        {
+                            "name": "color",
+                            "caption": "Zone color",
+                            "width": "100px",
+                            "add": -1,
+                            "edit": {
+                                "type": "SelectColor",
+                                "allowTransparent": true,
+                                "transparentCaption": "Designer default"
+                            }
+                        },
+                        {
+                            "name": "hidden",
+                            "caption": "Hide on map",
+                            "width": "160px",
+                            "add": false,
+                            "edit": {
+                                "type": "CheckBox"
+                            }
                         }
                     ]
                 },

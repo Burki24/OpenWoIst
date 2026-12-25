@@ -38,7 +38,7 @@ trait MapColorGuide
         $areas = $ipsView ? self::IPSVIEW_COLOR_AREAS : self::TILE_COLOR_AREAS;
         $legend = [];
         $unused = [];
-        foreach ($this->mapColorFields($style) as $name => $caption) {
+        foreach ($this->MapDesignerColors($style) as $name => $caption) {
             $role = substr($name, strlen($stylePrefix), -5);
             if (isset($areas[$role])) {
                 [$number, $area] = $areas[$role];
@@ -48,55 +48,25 @@ trait MapColorGuide
             }
         }
         $markerAreas = ['Current device position', 'Current vehicle position', 'Last known position without an individual marker color'];
-        foreach (array_values($this->mapColorFields($markers)) as $i => $caption) {
+        foreach (array_values($this->MapDesignerColors($markers)) as $i => $caption) {
             $legend[($i + 8) . ' · ' . $caption] = $this->Translate($markerAreas[$i]);
         }
-        $palettes = [];
-        foreach ($basemap['items'] as $panel) {
-            $fields = $panel['type'] === 'ExpansionPanel' ? $this->mapColorFields($panel['items']) : [];
-            if ($fields !== []) {
-                $palettes[$panel['caption']] = array_values($fields);
-            }
-        }
-
-        $title = $this->Translate($ipsView ? 'IPSView designer' : 'Tile designer');
-        $items = [
-            ['type' => 'Label', 'caption' => $this->Translate('Schematic OpenWoIst example with sample colors.')],
-            ['type'     => 'Image', 'name' => $ipsView ? 'IPSViewMapColorGuide' : 'TileMapColorGuide', 'width' => '100%',
-                'image' => 'data:image/svg+xml;base64,' . base64_encode($this->mapColorIllustration($title, array_keys($legend), $palettes, $ipsView))]
-        ];
-        foreach ($legend as $caption => $area) {
-            $items[] = ['type' => 'Label', 'caption' => $caption . ' – ' . $area];
-        }
-        foreach ($palettes as $title => $fields) {
-            $items[] = ['type' => 'Label', 'caption' => $title . ' – ' . implode(', ', $fields)];
-        }
-        $items[] = ['type' => 'Label', 'caption' => $this->Translate('The example shows the dashed border for a last known position. Its visibility depends on the marker setting.')];
-        $items[] = ['type' => 'Label', 'caption' => $this->Translate('The light and dark palettes color the corresponding visible vector layers when custom map colors are enabled.')];
-        if ($unused !== []) {
-            $items[] = ['type' => 'Label', 'caption' => $this->Translate('Additional shared style colors without an assigned element in this view') . ' – ' . implode(', ', $unused)];
-        }
-        return ['type' => 'ExpansionPanel', 'caption' => 'OpenWoIst color guide', 'items' => $items];
+        return $this->MapColorGuidePanel(
+            $ipsView ? 'IPSViewMapColorGuide' : 'TileMapColorGuide',
+            'OpenWoIst color guide',
+            $this->Translate('Schematic OpenWoIst example with sample colors.'),
+            $this->Translate($ipsView ? 'IPSView designer' : 'Tile designer'),
+            $this->mapColorIllustration(array_keys($legend), $ipsView),
+            $legend,
+            $basemap,
+            $unused,
+            [$this->Translate('The example shows the dashed border for a last known position. Its visibility depends on the marker setting.')]
+        );
     }
 
-    private function mapColorFields(array $items): array
+    private function mapColorIllustration(array $roles, bool $ipsView): string
     {
-        $fields = [];
-        foreach ($items as $item) {
-            if ($item['type'] === 'SelectColor') {
-                $fields[$item['name']] = $this->Translate($item['caption']);
-            }
-            if (isset($item['items'])) {
-                $fields += $this->mapColorFields($item['items']);
-            }
-        }
-        return $fields;
-    }
-
-    private function mapColorIllustration(string $title, array $roles, array $palettes, bool $ipsView): string
-    {
-        $label = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_XML1 | ENT_SUBSTITUTE, 'UTF-8');
-        $title = $label($title);
+        $label = \Burki24\SymconModuleHelper\SVGPreviewHelper::escape(...);
         $filter = $label($this->Translate('All sources'));
         $objects = $label($this->Translate('Objects'));
         $device = $label($this->Translate('Apple device'));
@@ -104,15 +74,7 @@ trait MapColorGuide
         $old = $label($this->Translate('Last known position'));
         $warning = $label($this->Translate('Source unavailable'));
         $frame = $ipsView ? '#e9edf2' : '#f5f7f7';
-        $colorRows = (int) ceil(count($roles) / 2);
-        $paletteY = 222 + $colorRows * 18;
-        $height = $paletteY + 138;
         $svg = <<<SVG
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 $height" role="img">
-  <title>$title</title>
-  <rect width="640" height="$height" rx="14" fill="#ffffff"/>
-  <g font-family="Arial, sans-serif" fill="#19292e">
-    <text x="18" y="26" font-size="19" font-weight="bold">$title</text>
     <rect x="18" y="40" width="604" height="163" rx="10" fill="$frame" stroke="#b7c7ce"/>
     <rect x="28" y="47" width="178" height="24" rx="5" fill="#fff" stroke="#ccd7da"/>
     <text x="36" y="64" font-size="12">$filter</text>
@@ -146,23 +108,6 @@ SVG;
             $svg .= '<circle cx="' . $cx . '" cy="' . $cy . '" r="8" fill="#193b46"/>';
             $svg .= '<text x="' . $cx . '" y="' . ($cy + 3) . '" text-anchor="middle" font-size="9" fill="#fff">' . $number . '</text>';
         }
-        foreach ($roles as $i => $caption) {
-            $x = $i < $colorRows ? 20 : 320;
-            $y = 222 + ($i % $colorRows) * 18;
-            $svg .= '<text x="' . $x . '" y="' . $y . '" font-size="13">' . $label($caption) . '</text>';
-        }
-        $swatches = ['#d6e5ce', '#a8cde6', '#b1cd97', '#f6edaf', '#c6cdc2', '#374249'];
-        $x = 20;
-        foreach ($palettes as $caption => $fields) {
-            $svg .= '<text x="' . $x . '" y="' . ($paletteY + 5) . '" font-size="14" font-weight="bold">' . $label($caption) . '</text>';
-            foreach ($fields as $i => $field) {
-                $y = $paletteY + 25 + $i * 16;
-                $color = $x === 20 ? $swatches[$i] : ['#293233', '#264957', '#395741', '#817960', '#4d5255', '#d7dee1'][$i];
-                $svg .= '<rect x="' . $x . '" y="' . ($y - 11) . '" width="12" height="12" rx="2" fill="' . $color . '"/>';
-                $svg .= '<text x="' . ($x + 20) . '" y="' . $y . '" font-size="13">' . $label($field) . '</text>';
-            }
-            $x += 300;
-        }
-        return $svg . '</g></svg>';
+        return $svg;
     }
 }

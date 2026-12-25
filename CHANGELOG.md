@@ -8,6 +8,10 @@ wird benötigt.
 
 ## Neu
 
+- Die **Zonenfarbe** lässt sich je Kreis wählen. **Auf Karte ausblenden**
+  verbirgt eine Zone und erhält die laufende Standortauswertung.
+- Beim Verschieben von Objekten scrollt die Liste am Rand automatisch mit.
+  Die aufgefächerten Marker berücksichtigen auch die Zoomtasten.
 - Jedes Gerät und Fahrzeug kann im zugehörigen Formular einen eigenen **Namen auf der Karte** erhalten.
 - Kachel- und IPSView-Designer bieten drei Optionen für den gestrichelten Rand letzter bekannter Positionen, einschließlich **Aus**.
 - Kartenmarker können je Gerät ein Kürzel oder ein Symbol anzeigen.

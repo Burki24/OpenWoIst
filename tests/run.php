@@ -158,6 +158,9 @@ if (in_array('--tile-fixture', $argv, true) || in_array('--visualization-fixture
     }
     IPS_SetProperty($mapID, 'EnableIPSView', true);
     IPS_SetProperty($mapID, 'IPSViewVehicleColor', 0x8342E5);
+    if (in_array('--dark-fixture', $argv, true)) {
+        IPS_SetProperty($mapID, 'IPSViewStyleSource', OpenWoIst::IPSVIEW_STYLE_SOURCE_PRESET_DARK);
+    }
     IPS_ApplyChanges($mapID);
     $frame = $map->GetIPSViewHTML();
     $options = bootstrap($frame)['options'];

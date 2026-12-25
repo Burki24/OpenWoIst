@@ -22,6 +22,9 @@
         "IPSViewStyleConfigurationHelper": {
             "target": "libs/helper/IPSViewStyleConfigurationHelper.php"
         },
+        "MapVisualizationHelper": {
+            "target": "libs/helper/MapVisualizationHelper.php"
+        },
         "OpenFreeMapHelper": {
             "target": "libs/helper/OpenFreeMapHelper.php"
         },

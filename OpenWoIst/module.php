@@ -8,7 +8,10 @@ require_once __DIR__ . '/../libs/helper/GeofenceHelper.php';
 require_once __DIR__ . '/../libs/helper/HttpResponseHelper.php';
 require_once __DIR__ . '/../libs/helper/IPSViewHTMLPageHelper.php';
 require_once __DIR__ . '/../libs/helper/IPSViewStyleConfigurationHelper.php';
-require_once __DIR__ . '/../libs/helper/OpenFreeMapHelper.php';
+require_once __DIR__ . '/../libs/helper/MapVisualizationHelper.php';
+if (!trait_exists(\Burki24\SymconModuleHelper\OpenFreeMapHelper::class, false)) {
+    require_once __DIR__ . '/../libs/helper/OpenFreeMapHelper.php';
+}
 require_once __DIR__ . '/../libs/helper/ResponsiveVisualizationHelper.php';
 require_once __DIR__ . '/../libs/helper/ReverseGeocodingHelper.php';
 require_once __DIR__ . '/../libs/helper/VisualizationThemeConfigurationHelper.php';
@@ -41,6 +44,7 @@ use Burki24\SymconModuleHelper\DebugFlowHelper;
 use Burki24\SymconModuleHelper\HttpResponseHelper;
 use Burki24\SymconModuleHelper\IPSViewHTMLPageHelper;
 use Burki24\SymconModuleHelper\IPSViewStyleConfigurationHelper;
+use Burki24\SymconModuleHelper\MapVisualizationHelper;
 use Burki24\SymconModuleHelper\OpenFreeMapHelper;
 use Burki24\SymconModuleHelper\ResponsiveVisualizationHelper;
 use Burki24\SymconModuleHelper\VisualizationThemeConfigurationHelper;
@@ -71,6 +75,7 @@ class OpenWoIst extends IPSModuleStrict
     use HttpResponseHelper;
     use IPSViewHTMLPageHelper;
     use IPSViewStyleConfigurationHelper;
+    use MapVisualizationHelper;
     use OpenFreeMapHelper;
     use ResponsiveVisualizationHelper;
     use VisualizationThemeConfigurationHelper;
@@ -300,7 +305,7 @@ class OpenWoIst extends IPSModuleStrict
 
     private function renderMap(bool $ipsView): string
     {
-        $assets = $this->OpenFreeMapAssets($this->rendererPath());
+        $assets = $this->MapVisualizationAssets($this->OpenFreeMapAssets($this->rendererPath()));
         $snapshot = $ipsView ? ['sources' => [], 'staleAfter' => 900] : $this->visualizationState($this->storedSnapshot(), false);
         return $this->RenderVisualizationHTMLPage($ipsView, [
             'title'        => 'OpenWoIst',

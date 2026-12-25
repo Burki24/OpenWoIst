@@ -378,3 +378,21 @@ ausschließlich die dafür eingerichteten Ansichten der Entwicklungsinstanz.
 Ein früherer Desktop-Test stellte die aktive Verbindung auf die
 Testansicht um. Der lokale Zugang zur produktiven Ansicht wurde
 rekonstruiert und durch Öffnen der Ansicht in IPSView Desktop überprüft.
+
+## Gemeinsame Kartenebene in Kachel und IPSView
+
+Die Subscription für `MapVisualizationHelper` ergänzt `OpenFreeMapHelper`.
+Die Modulskripte erzeugen die fachlichen Zeilen und versenden die bisherigen
+Sortieraktionen. Die gemeinsame Ebene übernimmt Darstellung, Listenbedienung
+und Kollisionserkennung. Das Ausblenden eines Kreises wirkt nur auf dessen
+Darstellung. Kamera, Auswahl und ursprüngliche Messpunkte bleiben erhalten.
+
+Die Offlineprüfung `node tests/map-browser.js` setzt Playwright mit Chromium,
+die Test-Stubs und ein benachbartes `Symcon_ModuleHelper` voraus. Bei anderer
+Ablage verweist `SYMCON_MODULE_HELPER` auf dessen Wurzelverzeichnis.
+Chromium 153 bestand die 24 Kombinationen aus Kachel, IPSView, Hell/Dunkel
+und 360 × 640, 600 × 400, 800 × 480, 1024 × 600, 1280 × 800 und 1920 × 1080.
+Die Tests prüfen die erzeugten HTML-Dokumente mit lokalem Kartenstil, echte
+Mausradereignisse über Karte und Liste in beide Richtungen, Kollisionsflächen,
+Touch, Filter, Gruppenauswahl, Reihenfolge und dynamische Daten.
+Die Prüfung in den nativen Clients steht für diesen Stand noch aus.

@@ -43,7 +43,9 @@ Der Positionsstatus **Online** zeigt Objekte mit einer aktuellen Position.
 **Offline** zeigt Objekte mit veralteter oder fehlender Position. In IPSView
 stehen **Alle**, **Online** und **Offline** als eigene Schaltflächen bereit.
 Über **Sortieren** könnt ihr Objekte ziehen oder per Pfeilschaltfläche
-verschieben. Die Reihenfolge gilt für Kachel und IPSView
+verschieben. Mit Fokus auf dem Ziehgriff verschieben die Pfeiltasten nach
+oben und unten das Objekt. Am Listenrand scrollt die Liste beim Ziehen mit.
+Die Reihenfolge gilt für Kachel und IPSView
 derselben Instanz. **Alphabetisch** setzt sie zurück.
 
 Bei geringer Höhe stehen die Karte und die scrollbare Objektliste nebeneinander.
@@ -439,6 +441,11 @@ du Grenzpuffer, maximale Standortunsicherheit und Bestätigungszeit einstellen.
 Der Radius jeder Zone muss größer als der Grenzpuffer sein. Veraltete und zu
 ungenaue Positionen oder Positionen ohne gemeldete Genauigkeit ergeben
 **Zone unbestimmt**. Zonenwechsel werden anhand neuer Messungen bestätigt.
+
+Die **Zonenfarbe** gilt für den Kreis und seine transparente Fläche.
+Mit **Auf Karte ausblenden** entfernst du Kreis und Beschriftung aus beiden
+Ansichten. Die Zone bleibt bei der Standortauswertung und in den Objektdetails
+berücksichtigt. Ausblenden schränkt den Zugriff auf die Daten nicht ein.
 
 Unter **Zonen → Aus iCloud Anwesenheit importieren** wählst du eine vorhandene
 Anwesenheitsinstanz. Die Vorschau zeigt Name, Koordinaten, Radius und Importstatus.

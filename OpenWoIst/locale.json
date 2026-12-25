@@ -22,11 +22,6 @@
             "Phone symbol": "Smartphone",
             "Paw symbol": "Pfote",
             "Map markers": "Kartenmarker",
-            "Marker diameter in pixels": "Markerdurchmesser in Pixeln",
-            "Dashed border for last known positions": "Gestrichelter Rand für letzte bekannte Positionen",
-            "Off": "Aus",
-            "Only for individual marker colors": "Nur bei individueller Markerfarbe",
-            "For all last known positions": "Bei allen letzten bekannten Positionen",
             "The IPSView style and markers are independent of the basemap profile.": "Der IPSView-Stil und die Marker lassen sich unabhängig vom Grundkartenprofil einstellen.",
             "Last known position without an individual marker color": "Letzte bekannte Position ohne individuelle Markerfarbe",
             "The example shows the dashed border for a last known position. Its visibility depends on the marker setting.": "Das Beispiel zeigt den gestrichelten Rand einer letzten bekannten Position. Die Einstellung unter Kartenmarker bestimmt, wann der Rand sichtbar ist.",
@@ -205,7 +200,6 @@
             "IPSView designer": "IPSView-Designer",
             "Tile style": "Kachel-Stil",
             "IPSView style": "IPSView-Stil",
-            "Font size in pixels": "Schriftgröße in Pixeln",
             "Use the generated OpenWoIst variable as WebContent in IPSView.": "Die erzeugte OpenWoIst-Variable als WebContent in IPSView einbinden.",
             "Symcon server URL for IPSView (optional)": "Symcon-Server-URL für IPSView (optional)",
             "Set the reachable HTTP(S) server origin if the IPSView client cannot infer it.": "Die erreichbare HTTP(S)-Serveradresse angeben, falls der IPSView-Client sie nicht automatisch ermittelt.",
@@ -240,8 +234,8 @@
             "Current device position": "Aktuelle Geräteposition",
             "Current vehicle position": "Aktuelle Fahrzeugposition",
             "Last valid position of a source": "Letzte gültige Position einer Quelle",
-            "The light and dark palettes color the corresponding visible vector layers when custom map colors are enabled.": "Die helle und die dunkle Palette färben bei aktivierten eigenen Kartenfarben die zugehörigen sichtbaren Vektorebenen.",
-            "Additional shared style colors without an assigned element in this view": "Weitere Farben des gemeinsamen Stils ohne zugehöriges Element in dieser Ansicht"
+            "Zone color": "Zonenfarbe",
+            "Hide on map": "Auf Karte ausblenden"
         }
     }
 }

@@ -82,6 +82,10 @@ check($detailsMap->nominatimRequests === [18, 18] && str_contains($vehicle()['ad
 $outside = array_replace($fix, ['longitude' => 13.394, 'timestamp' => $measurement + 20]);
 $setLocation($outside);
 check($vehicle()['zone'] === 'Test Home' && $vehicle()['zonePending'] && !isset($vehicle()['address']), 'Moving starts a pending zone change and drops the previous coordinate address.');
+IPS_SetProperty($detailsID, 'Zones', json_encode([$home + ['color' => 0x123456, 'hidden' => true], array_replace($home, ['name' => 'Overlapping zone'])], JSON_THROW_ON_ERROR));
+IPS_ApplyChanges($detailsID);
+$styledZone = tileState($detailsMap)['zones'][0];
+check($styledZone['color'] === '#123456' && $styledZone['hidden'] && $vehicle()['zonePending'], 'A display change preserves the pending transition.');
 $detailsMap->Update();
 check($vehicle()['zonePending'], 'An unchanged measurement cannot confirm a zone transition.');
 $outside['timestamp'] += 20;

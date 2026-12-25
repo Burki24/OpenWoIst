@@ -29,14 +29,14 @@ trait LocationZones
             'confirmSeconds' => $this->ReadPropertyInteger('ZoneConfirmationTime')
         ];
         if ($rows === []) {
-            return [[], $settings];
+            return [[], $settings, []];
         }
         if (!is_array($rows) || !array_is_list($rows)) {
             throw new InvalidArgumentException('Invalid zones.');
         }
         $zones = $this->normalizeLocationZones($rows);
         $this->ResolveGeofenceZoneSettings($zones, $settings);
-        return [$zones, $settings];
+        return [$zones, $settings, $rows];
     }
 
     private function normalizeLocationZones(array $rows): array
@@ -60,7 +60,7 @@ trait LocationZones
     private function evaluateLocationZones(array &$sources, array $previous, int $now, int $maxAge, string $sourceScope): array
     {
         try {
-            [$zones, $settings] = $this->zoneConfiguration($maxAge);
+            [$zones, $settings, $rows] = $this->zoneConfiguration($maxAge);
         } catch (InvalidArgumentException) {
             $zones = [];
         }
@@ -87,6 +87,10 @@ trait LocationZones
             unset($object);
         }
         unset($source);
+        // Presentation must never change the geofence scope or pending confirmations.
+        foreach ($zones as $index => $zone) {
+            $zones[$index] = $zone + $this->MapZoneStyle($rows[$index]);
+        }
         return ['zones' => $zones, 'zoneScope' => $scope, 'zoneStates' => $states];
     }
 }

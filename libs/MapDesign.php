@@ -7,14 +7,6 @@ namespace OpenWoIst;
 trait MapDesign
 {
     private const DEFAULT_MARKER_SIZE = 22;
-    private const MINIMUM_MARKER_SIZE = 18;
-    private const MAXIMUM_MARKER_SIZE = 96;
-
-    private const STALE_MARKER_BORDERS = [
-        'off'    => 'Off',
-        'custom' => 'Only for individual marker colors',
-        'all'    => 'For all last known positions'
-    ];
 
     private const POSITION_COLORS = [
         'DeviceColor'  => [0x17636C, 'Device marker color'],
@@ -89,11 +81,11 @@ trait MapDesign
 
         $style = $ipsView ? $this->IPSViewStyleFormItems() : $this->VisualizationThemeFormItems();
         if (!$ipsView) {
-            $style[] = ['type' => 'NumberSpinner', 'name' => 'TileFontSize', 'caption' => 'Font size in pixels', 'minimum' => 10, 'maximum' => 28];
+            $style[] = $this->MapFontSizeField($prefix);
         }
         $markers = [];
         foreach (self::POSITION_COLORS as $name => [, $caption]) {
-            $markers[] = ['type' => 'SelectColor', 'name' => $prefix . $name, 'caption' => $caption];
+            $markers[] = $this->MapColorField($prefix . $name, $caption);
         }
         $ownBasemap = !$ipsView || !$this->ReadPropertyBoolean('IPSViewUseTileMap');
         $basemap = $this->OpenFreeMapFormSection($prefix, $ownBasemap);
@@ -104,8 +96,7 @@ trait MapDesign
                 ...$output,
                 ['type' => 'ExpansionPanel', 'caption' => $ipsView ? 'IPSView style' : 'Tile style', 'items' => $style],
                 ['type' => 'ExpansionPanel', 'caption' => 'Map markers', 'items' => [
-                    ['type'       => 'NumberSpinner', 'name' => $prefix . 'MarkerSize', 'caption' => 'Marker diameter in pixels',
-                        'minimum' => self::MINIMUM_MARKER_SIZE, 'maximum' => self::MAXIMUM_MARKER_SIZE],
+                    $this->MapMarkerSizeField($prefix),
                     $this->staleMarkerBorderField($prefix),
                     ['type' => 'Label', 'caption' => 'These colors apply to devices without an individual marker color.'],
                     ...$markers
@@ -119,19 +110,17 @@ trait MapDesign
     private function staleMarkerBorderMode(string $prefix): string
     {
         $mode = $this->ReadPropertyString($prefix . 'StaleMarkerBorderMode');
-        return isset(self::STALE_MARKER_BORDERS[$mode]) ? $mode : ($this->ReadPropertyBoolean($prefix . 'StaleMarkerOutline') ? 'all' : 'custom');
+        return $this->MapBorderMode($mode, $this->ReadPropertyBoolean($prefix . 'StaleMarkerOutline'));
     }
 
     private function staleMarkerBorderField(string $prefix): array
     {
         $stored = $this->ReadPropertyString($prefix . 'StaleMarkerBorderMode');
         $effective = $this->staleMarkerBorderMode($prefix);
-        $options = [];
-        foreach (self::STALE_MARKER_BORDERS as $mode => $caption) {
-            // Until a new option is chosen, keep the already saved designer behavior.
-            $options[] = ['caption' => $caption, 'value' => $mode === $effective ? $stored : $mode];
-        }
-        return ['type' => 'Select', 'name' => $prefix . 'StaleMarkerBorderMode', 'caption' => 'Dashed border for last known positions', 'options' => $options];
+        // Keep the legacy selection until a different mode is chosen.
+        $values = ['off' => 'off', 'custom' => 'custom', 'all' => 'all'];
+        $values[$effective] = $stored;
+        return $this->MapBorderField($prefix . 'StaleMarkerBorderMode', $values);
     }
 
     private function mapPresentation(bool $ipsView): array
@@ -139,17 +128,17 @@ trait MapDesign
         $prefix = $ipsView ? 'IPSView' : 'Tile';
         $basemapPrefix = $ipsView && $this->ReadPropertyBoolean('IPSViewUseTileMap') ? 'Tile' : $prefix;
         $css = $ipsView ? $this->IPSViewStyleCSSVariables() : $this->VisualizationThemeCSS();
-        $fontSize = $ipsView ? 'var(--ipsview-role-font-size)' : max(10, min(28, $this->ReadPropertyInteger('TileFontSize'))) . 'px';
+        $fontSize = $ipsView ? 'var(--ipsview-role-font-size)' : $this->MapFontSize($this->ReadPropertyInteger('TileFontSize')) . 'px';
         $css .= "\n:root{--openwoist-font-size:" . $fontSize . ';';
         foreach (['DeviceColor' => 'device', 'VehicleColor' => 'vehicle', 'StaleColor' => 'old'] as $name => $variable) {
-            $value = max(0, min(0xFFFFFF, $this->ReadPropertyInteger($prefix . $name)));
-            $css .= sprintf('--openwoist-%s:#%06x;', $variable, $value);
+            $value = $this->MapColorCSS($this->ReadPropertyInteger($prefix . $name));
+            $css .= sprintf('--openwoist-%s:%s;', $variable, $value);
         }
         $staleBorderMode = $this->staleMarkerBorderMode($prefix);
         return [
             'css'                   => $css . '}',
             'basemap'               => $this->ReadOpenFreeMapDesign($basemapPrefix),
-            'markerSize'            => max(self::MINIMUM_MARKER_SIZE, min(self::MAXIMUM_MARKER_SIZE, $this->ReadPropertyInteger($prefix . 'MarkerSize'))),
+            'markerSize'            => $this->MapMarkerDiameter($this->ReadPropertyInteger($prefix . 'MarkerSize')),
             'staleMarkerOutline'    => $staleBorderMode === 'all',
             'staleMarkerBorderMode' => $staleBorderMode
         ];
