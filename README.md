@@ -29,6 +29,8 @@ Eingerichtete Tractive-Tracker lassen sich dort unter
 [Tractive GPS](OpenWoIst/README.md#tractive-gps-geräte-hinzufügen)
 direkt als Geräteinstanz auswählen.
 
+OpenWoIst kann passende Statusfarben optional aus einer Visu Zentrale des Visu Toolkits übernehmen. Eigene Farben haben Vorrang. Ohne Verknüpfung bleibt die Darstellung unverändert.
+
 ## Lizenz
 
 Der OpenWoIst-Quellcode steht unter der [PolyForm Noncommercial License 1.0.0](LICENSE).

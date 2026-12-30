@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/../libs/helper/VisuToolkitHelper.php';
+
 require_once __DIR__ . '/../libs/helper/ConfigurationFormHelper.php';
 require_once __DIR__ . '/../libs/helper/DebugFlowHelper.php';
 require_once __DIR__ . '/../libs/helper/GeofenceHelper.php';
@@ -70,11 +72,15 @@ use OpenWoIst\VehicleSourceForm;
 
 class OpenWoIst extends IPSModuleStrict
 {
+    use \Burki24\SymconModuleHelper\VisuToolkitHelper;
+
     use ConfigurationFormHelper;
     use DebugFlowHelper;
     use HttpResponseHelper;
     use IPSViewHTMLPageHelper;
-    use IPSViewStyleConfigurationHelper;
+    use IPSViewStyleConfigurationHelper {
+        IPSViewCustomStyle as private LocalIPSViewCustomStyle;
+    }
     use MapVisualizationHelper;
     use OpenFreeMapHelper;
     use ResponsiveVisualizationHelper;
@@ -92,6 +98,9 @@ class OpenWoIst extends IPSModuleStrict
     use TractiveSources;
     use VehicleSourceForm;
 
+    protected const VISU_TOOLKIT_ROLES = ['warning'];
+    protected const VISU_TOOLKIT_IPSVIEW_ROLES = ['warning'];
+
     private const ACCOUNT_MODULE = '{10BF9A03-98A3-495A-B0FA-A4FA0B1002D5}';
     private const EVENT_POSITION_MODES = ['fiat-uconnect', 'fressnapf', 'geofency', 'nrg-tessie'];
     private const DEMO_ROUTE = [
@@ -106,6 +115,7 @@ class OpenWoIst extends IPSModuleStrict
         $this->DebugFlowCall(__FUNCTION__, __LINE__, function (): void
         {
             parent::Create();
+            $this->RegisterVisuToolkitProperties();
             $this->RegisterPropertyString('Accounts', '[]');
             $this->RegisterPropertyBoolean('ShowAllDevices', true);
             $this->RegisterPropertyString('SelectedDevices', '[]');
@@ -159,6 +169,7 @@ class OpenWoIst extends IPSModuleStrict
         $this->DebugFlowCall(__FUNCTION__, __LINE__, function (): void
         {
             parent::ApplyChanges();
+            $this->ApplyVisuToolkit();
             $this->SetVisualizationType(1);
             $this->registerMapHook();
             $demo = $this->ReadPropertyString('VehicleMode') === 'demo';
@@ -197,6 +208,7 @@ class OpenWoIst extends IPSModuleStrict
             $form['elements'] = $this->SetFormFieldVisibility($form['elements'], ['ZoneConfigurationError'], $invalidZones);
             $form['elements'][] = $this->mapDesigner(false);
             $form['elements'][] = $this->mapDesigner(true);
+            $form = $this->VisuToolkitForm($form);
             return $this->EncodeConfigurationForm($form);
         });
     }
@@ -206,6 +218,9 @@ class OpenWoIst extends IPSModuleStrict
         $this->DebugFlowCall(__FUNCTION__, __LINE__, function () use ($TimeStamp, $SenderID, $Message, $Data): void
         {
             parent::MessageSink($TimeStamp, $SenderID, $Message, $Data);
+            if ($this->HandleVisuToolkitMessage($SenderID, $Message)) {
+                return;
+            }
             if ($Message === VM_UPDATE) {
                 $this->publish(false, ['id' => $SenderID, 'observedAt' => $TimeStamp, 'value' => $Data[0] ?? null]);
             } elseif (($Message === IPS_KERNELMESSAGE && ($Data[0] ?? null) === KR_READY)
@@ -246,7 +261,7 @@ class OpenWoIst extends IPSModuleStrict
     {
         return $this->DebugFlowCall(__FUNCTION__, __LINE__, function (): string
         {
-            return $this->renderMap(false);
+            return $this->VisuToolkitTileHTML($this->renderMap(false));
         });
     }
 
@@ -785,6 +800,10 @@ class OpenWoIst extends IPSModuleStrict
                 $desired[$id] = [VM_UPDATE];
             }
         }
+        foreach ($this->VisuToolkitReferences() as $coreID) {
+            $references[] = $coreID;
+            $desired[$coreID] = [IM_CHANGESETTINGS, IM_CHANGESTATUS, OM_UNREGISTER];
+        }
         $managedMessages = [VM_UPDATE, ...TractivePosition::OBJECT_MESSAGES];
         $subscriptions = $this->GetMessageList();
         foreach ($subscriptions as $sender => $messages) {
@@ -847,5 +866,19 @@ class OpenWoIst extends IPSModuleStrict
             throw new RuntimeException('Leaflet asset unavailable.');
         }
         return $contents;
+    }
+
+    /** Apply inherited roles before native colors and contrast are derived. */
+    private function IPSViewCustomStyle(): array
+    {
+        return $this->VisuToolkitIPSViewStyle($this->LocalIPSViewCustomStyle());
+    }
+
+    /** Refresh stored output independently of the open tile and its interaction state. */
+    private function RefreshVisuToolkitPages(bool $tile, bool $ipsView): void
+    {
+        if ($ipsView && $this->IsIPSViewHTMLPageEnabled()) {
+            $this->maintainIPSViewMap();
+        }
     }
 }
