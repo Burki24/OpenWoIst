@@ -9,6 +9,8 @@
 OpenWoIst zeigt ausgewählte Apple-Geräte, OwnTracks-Geräte und mehrere Fahrzeuge
 auf einer Karte.
 Die native Symcon-Kachel und die IPSView-Ausgabe haben eigene Designer.
+In beiden findest du die Kartenmarker und das OpenFreeMap-Profil vor der
+[Farbzuordnung](OpenWoIst/README.md#kachel-und-ipsview-gestalten).
 Als Fahrzeugquelle stehen vorhandene Symcon-Variablen oder ein Testfahrzeug
 mit vorbereiteten Positionen zur Verfügung.
 

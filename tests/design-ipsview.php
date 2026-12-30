@@ -60,9 +60,15 @@ $form = json_decode($map->GetConfigurationForm(), true, 64, JSON_THROW_ON_ERROR)
 $panels = array_column($form['elements'], null, 'caption');
 foreach (['Tile designer' => 'Tile', 'IPSView designer' => 'IPSView'] as $label => $prefix) {
     $designer = $panels[$label];
-    $items = array_column($designer['items'], null, 'caption');
-    $markers = array_column($items['Map markers']['items'], null, 'name');
-    $guide = $items['OpenWoIst color guide']['items'];
+    $items = array_column($designer['items'], null, 'name');
+    $section = $prefix . 'Designer';
+    $markers = array_column($items[$section . 'Markers']['items'], null, 'name');
+    $guide = $items[$section . 'Guide']['items'];
+    $style = $items[$section . ($prefix === 'Tile' ? 'Colors' : 'Style')];
+    $controls = json_encode($style, JSON_THROW_ON_ERROR);
+    check(substr_count($controls, '"type":"SelectColor"') === ($prefix === 'Tile' ? 6 : 14), 'Only the map color roles belong in the shared style section.');
+    check(!str_contains($controls, 'IPSViewStyleNativeColorsPanel'), 'No empty native color section is shown.');
+    check(end($designer['items'])['name'] === $section . 'Guide', 'The color guide follows the map options.');
     $image = $guide[1];
     $svg = base64_decode(explode(',', $image['image'], 2)[1], true);
     check($image['name'] === $prefix . 'MapColorGuide' && $image['width'] === '100%', 'Each designer has a responsive color guide.');
@@ -78,6 +84,9 @@ $accountDeviceKey = $tile['sources'][0]['objects'][0]['id'];
 $references = IPS_GetReferenceList($mapID);
 IPS_SetProperty($mapID, 'SelectedDevices', json_encode([['DeviceKey' => $accountDeviceKey, 'Included' => true, 'MarkerSymbol' => 'initials', 'MarkerInitials' => ' ÄB3 ']], JSON_THROW_ON_ERROR));
 IPS_SetProperty($mapID, 'VehicleMarkerSymbol', 'car');
+IPS_SetProperty($mapID, 'TileMarkerSize', 23);
+IPS_ApplyChanges($mapID);
+check(tileState($map)['presentation']['markerSize'] === 23, 'An odd diameter must survive without conversion to a whole-number radius.');
 IPS_SetProperty($mapID, 'TileMarkerSize', 72);
 IPS_SetProperty($mapID, 'IPSViewMarkerSize', 96);
 IPS_SetProperty($mapID, 'IPSViewStaleMarkerOutline', true);
@@ -90,7 +99,7 @@ check($custom['sources'][0]['objects'][0]['markerInitials'] === 'ÄB3' && $custo
 check($custom['presentation']['markerSize'] === 96 && $customTile['presentation']['markerSize'] === 72
     && $custom['presentation']['staleMarkerBorderMode'] === 'all' && $customTile['presentation']['staleMarkerBorderMode'] === 'custom', 'The independent designers keep both legacy outline behaviors.');
 $ipsMarkerDesigner = array_column(json_decode($map->GetConfigurationForm(), true, 64, JSON_THROW_ON_ERROR)['elements'], null, 'caption')['IPSView designer'];
-$ipsMarkerFields = array_column($ipsMarkerDesigner['items'], null, 'caption')['Map markers']['items'];
+$ipsMarkerFields = array_column($ipsMarkerDesigner['items'], null, 'name')['IPSViewDesignerMarkers']['items'];
 check(array_column(array_column($ipsMarkerFields, null, 'name')['IPSViewStaleMarkerBorderMode']['options'], 'value') === ['off', 'custom', ''], 'The previously enabled outline appears as the selected all-positions option.');
 IPS_SetProperty($mapID, 'IPSViewStaleMarkerBorderMode', 'off');
 IPS_SetProperty($mapID, 'TileStaleMarkerBorderMode', 'all');

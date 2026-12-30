@@ -1,5 +1,13 @@
 # OpenWoIst Entwicklung
 
+## Designer
+
+Die beiden Ausgaben verwenden die gemeinsame Formularstruktur aus
+`VisualizationThemeConfigurationHelper`. Die Legende bestimmt die Auswahl
+der sichtbaren Farbrollen. Der Durchmesser bleibt in Pixeln gespeichert.
+`IPSViewUseTileMap` verknüpft ausschließlich das OpenFreeMap-Profil.
+Dieser Stand benötigt die reguläre Verteilung der zentralen Designer-Helper.
+
 ## Standortquellen und Visualisierung
 
 Das eigenständige Modul verwendet das HTML SDK für die native Symcon-Kachel.

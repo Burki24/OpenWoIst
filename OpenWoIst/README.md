@@ -76,9 +76,13 @@ Für GoogleCloud ist derzeit keine Standortquelle angeschlossen.
 
 ## Kachel und IPSView gestalten
 
-Der **Kachel-Designer** bietet Symcon-Farben, Schriftgröße und ein eigenes
-OpenFreeMap-Profil. Im **IPSView-Designer** steht der gemeinsame IPSView-Stil
-mit Schrift und Farben zur Verfügung. Unter **Kartenmarker** legst du für
+Im **Kachel-Designer** findest du zuerst **Farben** und **Schrift**.
+Im **IPSView-Designer** stehen **Ausgabe und Verbindung** sowie **Stil, Farben
+und Schrift** an erster Stelle. Die Farbfelder entsprechen den sichtbaren
+Bereichen der jeweiligen Karte. Vorhandene Einstellungen bleiben erhalten.
+
+Beide Designer führen über **Kartenmarker** und **OpenFreeMap** zur
+**Farbzuordnung**. Unter **Kartenmarker** legst du für
 jede Ausgabe die Markerfarben und den **Markerdurchmesser in Pixeln** fest.
 Du kannst einen Durchmesser von 18 bis 96 Pixeln wählen. Der Standard beträgt 22 Pixel.
 Eine Farbkarte mit Legende zeigt in jedem Designer, wo
@@ -109,7 +113,7 @@ gemeinsamer Grundkarte unabhängig.
 
 ### Karte in IPSView einbinden
 
-1. Im **IPSView-Designer** die HTML-Ausgabe aktivieren und **Übernehmen**
+1. Unter **IPSView-Designer → Ausgabe und Verbindung** die HTML-Ausgabe aktivieren und **Übernehmen**
    wählen.
 2. **OpenWoIst für IPSView** (`IPSViewOpenWoIst`) als WebContent in
    IPSView einbinden. Die String-Variable enthält die Karteneinbindung

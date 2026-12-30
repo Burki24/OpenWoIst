@@ -168,9 +168,9 @@ if (in_array('--tile-fixture', $argv, true) || in_array('--visualization-fixture
     $state = mapRequest($map, dirname($options['page']) . '/state', token: $options['token'])[1];
     $designers = array_column(json_decode($map->GetConfigurationForm(), true, 64, JSON_THROW_ON_ERROR)['elements'], null, 'caption');
     $guides = [];
-    foreach (['Tile designer', 'IPSView designer'] as $name) {
-        $designer = array_column($designers[$name]['items'], null, 'caption');
-        $guides[] = $designer['OpenWoIst color guide']['items'][1]['image'];
+    foreach (['Tile', 'IPSView'] as $prefix) {
+        $designer = array_column($designers[$prefix . ' designer']['items'], null, 'name');
+        $guides[] = $designer[$prefix . 'DesignerGuide']['items'][1]['image'];
     }
     echo json_encode([
         'tile' => $map->GetVisualizationTile(), 'frame' => $frame, 'page' => $page, 'state' => $state, 'options' => $options, 'guides' => $guides

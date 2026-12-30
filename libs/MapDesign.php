@@ -24,6 +24,18 @@ trait MapDesign
         }, true);
     }
 
+    /** @return list<string> Colors used by the native tile and its legend. */
+    protected function VisualizationThemeFormColorRoles(): array
+    {
+        return array_keys(self::TILE_COLOR_AREAS);
+    }
+
+    /** @return list<string> Semantic roles used by the IPSView HTML map. */
+    protected function IPSViewStyleFormColorRoles(): array
+    {
+        return array_keys(self::IPSVIEW_COLOR_AREAS);
+    }
+
     /** This HTML map uses the semantic colors of the shared IPSView style. */
     protected function IPSViewStyleNativeFamilyNames(): array
     {
@@ -80,31 +92,28 @@ trait MapDesign
         }
 
         $style = $ipsView ? $this->IPSViewStyleFormItems() : $this->VisualizationThemeFormItems();
-        if (!$ipsView) {
-            $style[] = $this->MapFontSizeField($prefix);
-        }
         $markers = [];
         foreach (self::POSITION_COLORS as $name => [, $caption]) {
             $markers[] = $this->MapColorField($prefix . $name, $caption);
         }
         $ownBasemap = !$ipsView || !$this->ReadPropertyBoolean('IPSViewUseTileMap');
         $basemap = $this->OpenFreeMapFormSection($prefix, $ownBasemap);
-        return [
-            'type'    => 'ExpansionPanel',
-            'caption' => $ipsView ? 'IPSView designer' : 'Tile designer',
-            'items'   => [
-                ...$output,
-                ['type' => 'ExpansionPanel', 'caption' => $ipsView ? 'IPSView style' : 'Tile style', 'items' => $style],
-                ['type' => 'ExpansionPanel', 'caption' => 'Map markers', 'items' => [
-                    $this->MapMarkerSizeField($prefix),
-                    $this->staleMarkerBorderField($prefix),
-                    ['type' => 'Label', 'caption' => 'These colors apply to devices without an individual marker color.'],
-                    ...$markers
-                ]],
-                $basemap,
-                $this->mapColorGuide($ipsView, $style, $markers, $basemap)
-            ]
-        ];
+        $guide = $this->mapColorGuide($ipsView, $style, $markers, $basemap);
+        return $this->VisualizationDesignerPanel(
+            $ipsView,
+            $ipsView ? 'IPSView designer' : 'Tile designer',
+            $style,
+            $guide,
+            output: $output,
+            typography: $ipsView ? [] : [$this->MapFontSizeField($prefix)],
+            markers: [
+                $this->MapMarkerSizeField($prefix),
+                $this->staleMarkerBorderField($prefix),
+                ['type' => 'Label', 'caption' => 'These colors apply to devices without an individual marker color.'],
+                ...$markers
+            ],
+            sections: [$basemap]
+        );
     }
 
     private function staleMarkerBorderMode(string $prefix): string

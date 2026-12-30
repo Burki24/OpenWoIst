@@ -8,6 +8,9 @@ wird benötigt.
 
 ## Neu
 
+- Kachel- und IPSView-Designer gruppieren Farben, Kartenmarker und OpenFreeMap
+  in derselben Reihenfolge. Die Farbzuordnung steht am Ende. Der leere
+  Bereich für erweiterte IPSView-Farben entfällt.
 - Die **Zonenfarbe** lässt sich je Kreis wählen. **Auf Karte ausblenden**
   verbirgt eine Zone und erhält die laufende Standortauswertung.
 - Beim Verschieben von Objekten scrollt die Liste am Rand automatisch mit.
