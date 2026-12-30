@@ -29,7 +29,10 @@ Eingerichtete Tractive-Tracker lassen sich dort unter
 [Tractive GPS](OpenWoIst/README.md#tractive-gps-geräte-hinzufügen)
 direkt als Geräteinstanz auswählen.
 
-OpenWoIst kann passende Statusfarben optional aus einer Visu Zentrale des Visu Toolkits übernehmen. Eigene Farben haben Vorrang. Ohne Verknüpfung bleibt die Darstellung unverändert.
+Im [Kachel- und IPSView-Designer](OpenWoIst/README.md#kachel-und-ipsview-gestalten)
+kannst du die Farben für Marker, Auswahl, Filter und Hinweise mit jeweils
+einer Auswahl aus dem Visu Toolkit übernehmen. Deine eigenen Farben bleiben
+gespeichert. Bestehende Verknüpfungen behalten zunächst die bisherige Warnfarbe.
 
 ## Lizenz
 

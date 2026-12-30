@@ -51,20 +51,36 @@ trait MapColorGuide
         foreach (array_values($this->MapDesignerColors($markers)) as $i => $caption) {
             $legend[($i + 8) . ' · ' . $caption] = $this->Translate($markerAreas[$i]);
         }
+        $notes = [$this->Translate('The example shows the dashed border for a last known position. Its visibility depends on the marker setting.')];
+        $colors = method_exists($this, 'VisuToolkitColors') ? $this->VisuToolkitColors($ipsView) : [];
+        $uses = [
+            'info'    => 'Connection setup and empty list',
+            'ok'      => 'Online filter and saved order',
+            'warning' => 'Connection or source message',
+            'error'   => 'Connection or sorting error',
+            'neutral' => 'Last known position and offline filter',
+            'all'     => 'All statuses',
+            'blue'    => 'Current device position',
+            'orange'  => 'Current vehicle position',
+            'violet'  => 'Selection and keyboard focus'
+        ];
+        foreach ($colors as $key => $color) {
+            $notes[] = $this->VisuToolkitColorLabel($key) . ' · ' . $color . ' – ' . $this->Translate($uses[$key]);
+        }
         return $this->MapColorGuidePanel(
             $ipsView ? 'IPSViewMapColorGuide' : 'TileMapColorGuide',
             'OpenWoIst color guide',
             $this->Translate('Schematic OpenWoIst example with sample colors.'),
             $this->Translate($ipsView ? 'IPSView designer' : 'Tile designer'),
-            $this->mapColorIllustration(array_keys($legend), $ipsView),
+            $this->mapColorIllustration(array_keys($legend), $ipsView, $colors),
             $legend,
             $basemap,
             $unused,
-            [$this->Translate('The example shows the dashed border for a last known position. Its visibility depends on the marker setting.')]
+            $notes
         );
     }
 
-    private function mapColorIllustration(array $roles, bool $ipsView): string
+    private function mapColorIllustration(array $roles, bool $ipsView, array $colors): string
     {
         $label = \Burki24\SymconModuleHelper\SVGPreviewHelper::escape(...);
         $filter = $label($this->Translate('All sources'));
@@ -74,6 +90,11 @@ trait MapColorGuide
         $old = $label($this->Translate('Last known position'));
         $warning = $label($this->Translate('Source unavailable'));
         $frame = $ipsView ? '#e9edf2' : '#f5f7f7';
+        $deviceColor = $colors['blue'] ?? '#17636c';
+        $vehicleColor = $colors['orange'] ?? '#ae4e25';
+        $oldColor = $colors['neutral'] ?? '#626f74';
+        $accentColor = $colors['violet'] ?? '#17636c';
+        $warningColor = $colors['warning'] ?? '#b47521';
         $svg = <<<SVG
     <rect x="18" y="40" width="604" height="163" rx="10" fill="$frame" stroke="#b7c7ce"/>
     <rect x="28" y="47" width="178" height="24" rx="5" fill="#fff" stroke="#ccd7da"/>
@@ -87,18 +108,18 @@ trait MapColorGuide
     <rect x="379" y="86" width="20" height="38" rx="4" fill="#fff" stroke="#ccd7da"/>
     <path d="M381 105h16" stroke="#ccd7da"/>
     <text x="384" y="100" font-size="13">+</text><text x="384" y="118" font-size="13">−</text>
-    <circle cx="140" cy="128" r="10" fill="#17636c" stroke="#fff" stroke-width="2"/>
+    <circle cx="140" cy="128" r="10" fill="$deviceColor" stroke="#fff" stroke-width="2"/>
     <text x="140" y="131" font-size="8" font-weight="bold" text-anchor="middle" fill="#fff">AB</text>
-    <rect x="263" y="114" width="20" height="20" rx="4" fill="#ae4e25" stroke="#fff" stroke-width="2"/>
+    <rect x="263" y="114" width="20" height="20" rx="4" fill="$vehicleColor" stroke="#fff" stroke-width="2"/>
     <path d="M268 127v2m10-2v2m-11-2v-3l1-1 2-4h6l2 4 1 1v3zm1-4h10" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"/>
-    <circle cx="336" cy="164" r="10" fill="#626f74" stroke="#fff" stroke-width="2" stroke-dasharray="3 2"/>
+    <circle cx="336" cy="164" r="10" fill="$oldColor" stroke="#fff" stroke-width="2" stroke-dasharray="3 2"/>
     <rect x="422" y="80" width="187" height="111" rx="7" fill="#fff" stroke="#ccd7da"/>
     <text x="435" y="101" font-size="13" font-weight="bold">$objects</text>
     <text x="435" y="118" font-size="12">$device</text>
-    <rect x="429" y="124" width="171" height="36" rx="4" fill="#dff1f2" stroke="#17636c"/>
+    <rect x="429" y="124" width="171" height="36" rx="4" fill="#dff1f2" stroke="$accentColor"/>
     <text x="435" y="139" font-size="12">$vehicle</text>
     <text x="435" y="153" font-size="10" fill="#506268">$old</text>
-    <path d="M433 166v16" stroke="#b47521" stroke-width="3"/>
+    <path d="M433 166v16" stroke="$warningColor" stroke-width="3"/>
     <text x="439" y="177" font-size="11" fill="#506268">$warning</text>
 SVG;
         $targets = [1 => [605, 52], [594, 114], [594, 96], [594, 150], [594, 132], [594, 175], [368, 93], [155, 124], [287, 114], [352, 160]];

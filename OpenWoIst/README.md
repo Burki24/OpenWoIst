@@ -76,7 +76,35 @@ Für GoogleCloud ist derzeit keine Standortquelle angeschlossen.
 
 ## Kachel und IPSView gestalten
 
-**Optionale Statusfarben aus dem Visu Toolkit.** Mit einer kompatiblen Visu Zentrale erscheint die Auswahl **Statusfarben aus Visu Zentrale** für die Kachel und getrennt für IPSView. In IPSView gilt sie nur für den eigenen Stil. Wähle eine Zentrale und speichere die Einstellungen. Die Farbkarte zeigt die Herkunft der Farben für Warnhinweise. Die Farben von Markern, Zonen und Basiskarte bleiben erhalten. Eigene Farbabweichungen haben Vorrang. Bei Ausfall oder nach dem Leeren der Auswahl gelten wieder die bisherigen Farben.
+**Farben aus Visu Toolkit** erscheint, wenn eine kompatible Visu Zentrale
+vorhanden ist. Wähle **Farben übernehmen** und speichere. Bei mehreren
+Zentralen wählst du stattdessen den Namen der gewünschten Instanz. Für Kachel
+und IPSView triffst du die Auswahl getrennt. In IPSView gilt sie nur für
+den eigenen Stil. Stilvorlagen und Medien behalten ihre Gestaltung.
+
+| Farbe aus dem Toolkit | Verwendung in OpenWoIst |
+| --- | --- |
+| Blau | Aktuelle Geräteposition |
+| Orange | Aktuelle Fahrzeugposition |
+| Neutral | Letzte bekannte Position und Filter „Offline“ |
+| Violett | Auswahlrahmen und Tastaturfokus |
+| Alle | Filter für alle Positionen |
+| Erfolg | Filter „Online“ und Bestätigung der gespeicherten Reihenfolge |
+| Information | Hinweis bei leerer Liste |
+| Warnung | Quellen- und Kartenhinweise |
+| Fehler | Verbindungs- und Sortierfehler |
+
+Unter **Farbzuordnung** siehst du die übernommenen Farben. Solange die
+Zentrale eine Farbe liefert, ist das entsprechende eigene Farbfeld gesperrt.
+Mit **Aus** gelten wieder deine gespeicherten Farben. Fehlt ein Wert, greift
+die eigene Einstellung für dieses Feld. Individuelle Markerfarben, Zonen,
+Grundkarte, Hintergrund, Schrift, Überschriften, Rahmen und Schatten
+behalten ihre Einstellungen.
+
+**Nach einem Update** bleibt eine vorhandene Verknüpfung unter
+**Bisherige Einstellung (nur Statusfarben)** erhalten. Sie liefert weiterhin
+nur die Warnfarbe, sofern du diese nicht selbst angepasst hast.
+Wähle **Farben übernehmen**, um alle passenden Farben gemeinsam zu nutzen.
 
 Im **Kachel-Designer** findest du zuerst **Farben** und **Schrift**.
 Im **IPSView-Designer** stehen **Ausgabe und Verbindung** sowie **Stil, Farben

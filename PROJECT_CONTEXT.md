@@ -6,7 +6,17 @@ Die beiden Ausgaben verwenden die gemeinsame Formularstruktur aus
 `VisualizationThemeConfigurationHelper`. Die Legende bestimmt die Auswahl
 der sichtbaren Farbrollen. Der Durchmesser bleibt in Pixeln gespeichert.
 `IPSViewUseTileMap` verknüpft ausschließlich das OpenFreeMap-Profil.
-Dieser Stand benötigt die reguläre Verteilung der zentralen Designer-Helper.
+Ab `VisuToolkitHelper` 1.1.0 aktiviert `VISU_TOOLKIT_BINDINGS` die gemeinsame
+Farbauswahl je Ausgabe. Die bisherigen Instanzfelder bleiben für die
+Warnfarbe erhalten. `VisuToolkitColorSource` und `IPSViewVisuToolkitColorSource`
+verwenden standardmäßig -1 für die bisherige Auswahl, 0 für Aus und eine
+konkrete Core-ID für die automatische Übernahme. Die Rollen `event` und
+`task` haben in der Karte keine Entsprechung. Der öffentliche IPSView-Rahmen
+enthält keine übernommenen Farben. Sie gelangen über den geschützten
+Kartenzustand zur Seite. `tests/visu-toolkit.php` prüft beide Betriebsarten,
+die getrennten Ausgaben, Farbwechsel, Teilausfälle und das Abschalten.
+`node tests/map-browser.js --toolkit` prüft zusätzlich die angezeigten
+Markerfarben, individuelle Ausnahmen und die geschützte dunkle IPSView-Vorlage.
 
 ## Standortquellen und Visualisierung
 

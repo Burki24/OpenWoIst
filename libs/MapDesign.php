@@ -136,7 +136,7 @@ trait MapDesign
     {
         $prefix = $ipsView ? 'IPSView' : 'Tile';
         $basemapPrefix = $ipsView && $this->ReadPropertyBoolean('IPSViewUseTileMap') ? 'Tile' : $prefix;
-        $css = $ipsView ? $this->IPSViewStyleCSSVariables() : $this->VisualizationThemeCSS();
+        $css = $ipsView ? $this->IPSViewStyleCSSVariables() . $this->VisuToolkitStatusCSS(true) : $this->VisualizationThemeCSS();
         $fontSize = $ipsView ? 'var(--ipsview-role-font-size)' : $this->MapFontSize($this->ReadPropertyInteger('TileFontSize')) . 'px';
         $css .= "\n:root{--openwoist-font-size:" . $fontSize . ';';
         foreach (['DeviceColor' => 'device', 'VehicleColor' => 'vehicle', 'StaleColor' => 'old'] as $name => $variable) {

@@ -101,6 +101,19 @@ class OpenWoIst extends IPSModuleStrict
     protected const VISU_TOOLKIT_ROLES = ['warning'];
     protected const VISU_TOOLKIT_IPSVIEW_ROLES = ['warning'];
 
+    // The original properties above retain their status-only behavior.
+    protected const VISU_TOOLKIT_BINDINGS = [
+        'info'    => [],
+        'ok'      => [],
+        'warning' => ['VisualizationThemeWarningColor', 'IPSViewStyleWarningColor'],
+        'error'   => [],
+        'neutral' => ['TileStaleColor', 'IPSViewStaleColor'],
+        'all'     => [],
+        'blue'    => ['TileDeviceColor', 'IPSViewDeviceColor'],
+        'orange'  => ['TileVehicleColor', 'IPSViewVehicleColor'],
+        'violet'  => ['VisualizationThemeAccentColor', 'IPSViewStyleAccentColor']
+    ];
+
     private const ACCOUNT_MODULE = '{10BF9A03-98A3-495A-B0FA-A4FA0B1002D5}';
     private const EVENT_POSITION_MODES = ['fiat-uconnect', 'fressnapf', 'geofency', 'nrg-tessie'];
     private const DEMO_ROUTE = [
@@ -393,7 +406,7 @@ class OpenWoIst extends IPSModuleStrict
                 array_splice($order, (int) $index, 0, [$operation['object']]);
             }
             $this->WriteAttributeString('ObjectOrder', $this->EncodeVisualizationHTMLJSON($order));
-            $this->UpdateVisualizationValue($this->EncodeVisualizationHTMLJSON($this->visualizationState($snapshot, false)));
+            $this->UpdateVisualizationValue($this->EncodeVisualizationHTMLJSON(['orderSaved' => true] + $this->visualizationState($snapshot, false)));
             return true;
         } finally {
             IPS_SemaphoreLeave($lock);

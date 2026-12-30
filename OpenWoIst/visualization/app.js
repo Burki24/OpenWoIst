@@ -24,6 +24,7 @@
     let filter = saved?.filter || '';
     let positionFilter = '';
     let orderRequest = null;
+    let savedNotice = null;
     let orderRevision = 0;
     let selected = saved?.selected || null;
     let hasView = Boolean(saved);
@@ -50,10 +51,11 @@
     byId('filter-label').textContent = text('Source');
     byId('objects-label').textContent = text('Objects');
     positionStatus.title = text('Online shows current positions. Offline includes old or missing positions.');
+    positionStatus.dataset.filter = '';
     controls.bindFilter(positionStatus, {
         label: text('Position status'), buttons: Boolean(options.statePath),
         choices: [['', text(options.statePath ? 'All' : 'All statuses')], ['online', text('Online')], ['offline', text('Offline')]],
-        change(value) { positionFilter = value; render(); }
+        change(value) { positionFilter = value; positionStatus.dataset.filter = value; render(); }
     });
     const ordering = controls.createOrder({
         list, panel, toggle: orderMode, reset: resetOrder, render,
@@ -103,8 +105,9 @@
         saveView();
     }
 
-    function status(id, message) {
+    function status(id, message, role = 'warning') {
         const element = byId(id);
+        element.dataset.status = role;
         if (element.textContent !== message) element.textContent = message;
         element.hidden = !message;
     }
@@ -165,13 +168,22 @@
         orderRequest = null;
     }
 
+    function orderSaved() {
+        if (!getComputedStyle(root).getPropertyValue('--visu-toolkit-ok')) return;
+        status('order-error', text('Order saved.'), 'ok');
+        window.clearTimeout(savedNotice);
+        savedNotice = window.setTimeout(() => status('order-error', ''), 2400);
+    }
+
     function orderFailed() {
+        window.clearTimeout(savedNotice);
         finishOrderRequest();
-        status('order-error', text('Order could not be saved. Please try again.'));
+        status('order-error', text('Order could not be saved. Please try again.'), 'error');
     }
 
     async function sendOrder(operation) {
         if (orderRequest !== null) return;
+        window.clearTimeout(savedNotice);
         status('order-error', '');
         const body = JSON.stringify(operation);
         orderRequest = window.setTimeout(orderFailed, 10000);
@@ -194,7 +206,7 @@
             if (!response.ok) throw new Error('Order unavailable.');
             const objectOrder = await response.json();
             if (!ipsViewToken || !Array.isArray(objectOrder)) throw new Error('Order unavailable.');
-            applyState({...snapshot, objectOrder}, true);
+            applyState({...snapshot, objectOrder, orderSaved: true}, true);
         } catch (_) {
             orderFailed();
         } finally {
@@ -233,12 +245,7 @@
         status('source-status', unavailable.length ? text('Source unavailable') + ' – ' + unavailable.join(', ') : '');
         status('empty', sources.length === 0 && !snapshot.presentation && options.statePath ? ''
             : sources.length === 0 ? text('No location sources configured.') : shown.length === 0 ? text('No objects in this view.') : '');
-        const pins = shown.filter(row => row.object.location).map(({source, object, stale}) => ({
-            id: object.id, name: object.name, location: coordinates(object.location), stale, kind: source.kind,
-            initials: object.markerInitials, symbol: object.markerSymbol, color: object.markerColor,
-            title: [object.name, zoneText(object), addressText(object)].filter(Boolean).join('\n')
-        }));
-        overlay.update(pins, snapshot.zones, {diameter: markerSize, selected, border: root.dataset.staleMarkerBorder});
+        updatePins();
         fitButton.disabled = !shown.some(row => row.object.location) && !overlay.zones.getBounds().isValid();
 
         const orderKeys = ordering.active && orderAvailable && shown.length > 1 ? shown.map(row => row.object.id) : null;
@@ -278,6 +285,17 @@
         if (!hasView) fit();
     }
 
+    // Recompute icon contrast after the live stylesheet changes without replacing list rows.
+    function updatePins() {
+        const pins = shown.filter(row => row.object.location).map(({source, object, stale}) => ({
+            id: object.id, name: object.name, location: coordinates(object.location), stale, kind: source.kind,
+            initials: object.markerInitials, symbol: object.markerSymbol, color: object.markerColor,
+            title: [object.name, zoneText(object), addressText(object)].filter(Boolean).join('\n')
+        }));
+        overlay.update(pins, snapshot.zones, {diameter: markerSize, selected, border: root.dataset.staleMarkerBorder});
+    }
+    window.addEventListener('visu-toolkit-colors', updatePins);
+
     function applyPresentation() {
         const presentation = snapshot.presentation;
         const style = byId('map-presentation');
@@ -290,7 +308,10 @@
 
     function applyState(data, orderResponse = !options.statePath) {
         if (!Array.isArray(data?.sources) || !Number.isFinite(data.staleAfter)) return false;
-        if (orderResponse && Array.isArray(data.objectOrder)) finishOrderRequest();
+        if (orderResponse && Array.isArray(data.objectOrder)) {
+            if (orderRequest !== null && data.orderSaved) orderSaved();
+            finishOrderRequest();
+        }
         snapshot = data;
         applyPresentation();
         render();
@@ -301,13 +322,13 @@
     function connectIPSView() {
         const token = /^#token=([a-f0-9]{64})$/.exec(window.location.hash)?.[1];
         if (!token) {
-            status('connection-status', text('IPSView map access is unavailable.'));
+            status('connection-status', text('IPSView map access is unavailable.'), 'error');
             return;
         }
         try {
             window.history.replaceState(null, '', window.location.pathname);
         } catch (_) {
-            status('connection-status', text('IPSView map access is unavailable.'));
+            status('connection-status', text('IPSView map access is unavailable.'), 'error');
             return;
         }
         ipsViewToken = token;
@@ -334,7 +355,7 @@
                     vectorController?.destroy();
                     vectorController = null;
                     status('map-status', '');
-                    status('connection-status', text('IPSView map access is unavailable.'));
+                    status('connection-status', text('IPSView map access is unavailable.'), 'error');
                     window.clearInterval(timer);
                     document.removeEventListener('visibilitychange', poll);
                     timer = null;
@@ -350,13 +371,13 @@
                 }
                 status('connection-status', '');
             } catch (_) {
-                status('connection-status', text('IPSView connection interrupted. Retrying.'));
+                status('connection-status', text('IPSView connection interrupted. Retrying.'), 'error');
             } finally {
                 window.clearTimeout(timeout);
                 busy = false;
             }
         }
-        status('connection-status', text('Connecting to the IPSView map.'));
+        status('connection-status', text('Connecting to the IPSView map.'), 'info');
         timer = window.setInterval(poll, 5000);
         document.addEventListener('visibilitychange', poll);
         void poll();

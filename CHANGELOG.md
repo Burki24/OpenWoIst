@@ -8,8 +8,10 @@ wird benötigt.
 
 ## Neu
 
-- OpenWoIst kann passende Statusfarben optional aus einer Visu Zentrale des Visu Toolkits übernehmen. Eigene Farben haben Vorrang.
-
+- Mit **Farben aus Visu Toolkit** übernehmen Kachel und IPSView auf Wunsch
+  die Farben für Marker, Auswahl, Filter und Hinweise. Die Farbzuordnung
+  zeigt die übernommenen Werte. Eigene Farben bleiben gespeichert.
+  Bestehende Verknüpfungen verwenden bis zum Wechsel nur die Warnfarbe.
 - Kachel- und IPSView-Designer gruppieren Farben, Kartenmarker und OpenFreeMap
   in derselben Reihenfolge. Die Farbzuordnung steht am Ende. Der leere
   Bereich für erweiterte IPSView-Farben entfällt.

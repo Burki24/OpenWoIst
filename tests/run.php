@@ -113,6 +113,11 @@ IPS_SetProperty($mapID, 'VehicleMode', 'demo');
 IPS_ApplyChanges($mapID);
 
 if (in_array('--tile-fixture', $argv, true) || in_array('--visualization-fixtures', $argv, true)) {
+    if (in_array('--toolkit-fixture', $argv, true)) {
+        require __DIR__ . '/visu-core.php';
+        IPS_SetProperty($mapID, 'VisuToolkitColorSource', $coreID);
+        IPS_SetProperty($mapID, 'IPSViewVisuToolkitColorSource', $coreID);
+    }
     $customMarkers = in_array('--marker-appearance', $argv, true);
     for ($i = 0; $i < 24; $i++) {
         $device = $phone;
@@ -276,6 +281,7 @@ foreach ([['GET', $rendererPath, 200], ['POST', $rendererPath, 405], ['GET', '/h
 }
 
 require __DIR__ . '/design-ipsview.php';
+require __DIR__ . '/visu-toolkit.php';
 require __DIR__ . '/position-converter.php';
 require __DIR__ . '/source-selection.php';
 require __DIR__ . '/position-presets.php';
@@ -292,6 +298,5 @@ require __DIR__ . '/garmin-livetrack.php';
 require __DIR__ . '/garmin-mapshare.php';
 require __DIR__ . '/paj-sources.php';
 require __DIR__ . '/tractive-sources.php';
-require __DIR__ . '/visu-toolkit.php';
 echo "OpenWoIst source, address, zone and tile integration passed.\n";
 require __DIR__ . '/validate_structure.php';
