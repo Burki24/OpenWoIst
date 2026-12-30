@@ -36,6 +36,9 @@
         },
         "VisualizationThemeConfigurationHelper": {
             "target": "libs/helper/VisualizationThemeConfigurationHelper.php"
+        },
+        "VisuToolkitHelper": {
+            "target": "libs/helper/VisuToolkitHelper.php"
         }
     }
 }
