@@ -25,6 +25,7 @@ The files in this directory are vendored from
 | `ResponsiveVisualizationHelper.php` | 1.0.4 | `66fd166b804f255e24be1f5bda0b852228f3cc1e6c45c56729b8a55385a20224` |
 | `ReverseGeocodingHelper.php` | 1.1.1 | `074ff0b278647716e87e844c6a58942070feba4b051632dcaa15cf721298abfa` |
 | `PersistentJsonCacheHelper.php` | 1.0.1 | `e048ce434b80f396e1821fdfba65982ad6c02123c50a2e335c6d436d0aa3ae38` |
+| `VisuToolkitHelper.php` | 1.0.0 | `bc010622406528f777510048edc1c76220b88a987c66adf567881587b1275bd6` |
 | `VisualizationThemeConfigurationHelper.php` | 1.0.4 | `af5beb5be9be1e7f055751c06e890eca3896627659ba772478b4a626c08bcd93` |
 | `VisualizationThemeHelper.php` | 1.1.2 | `ffd5ba38a26191fd40c5900f8338ae520fa12904474493712eac7975304f4672` |
 
