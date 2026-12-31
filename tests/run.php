@@ -117,6 +117,16 @@ if (in_array('--tile-fixture', $argv, true) || in_array('--visualization-fixture
         require __DIR__ . '/visu-core.php';
         IPS_SetProperty($mapID, 'VisuToolkitColorSource', $coreID);
         IPS_SetProperty($mapID, 'IPSViewVisuToolkitColorSource', $coreID);
+        if (in_array('--design-fixture', $argv, true)) {
+            $coreDesign = testMapDesign();
+            if (in_array('--dark-fixture', $argv, true)) {
+                $coreDesign['defaultCardColor'] = '#193754';
+                $coreDesign['onDefaultCardColor'] = '#EAF2F9';
+                $coreDesign['secondaryBackgroundColor'] = '#122436';
+            }
+            IPS_SetProperty($mapID, 'VisuToolkitUseDesign', true);
+            IPS_SetProperty($mapID, 'IPSViewVisuToolkitUseDesign', true);
+        }
     }
     $customMarkers = in_array('--marker-appearance', $argv, true);
     for ($i = 0; $i < 24; $i++) {
@@ -163,7 +173,7 @@ if (in_array('--tile-fixture', $argv, true) || in_array('--visualization-fixture
     }
     IPS_SetProperty($mapID, 'EnableIPSView', true);
     IPS_SetProperty($mapID, 'IPSViewVehicleColor', 0x8342E5);
-    if (in_array('--dark-fixture', $argv, true)) {
+    if (in_array('--dark-fixture', $argv, true) && !in_array('--design-fixture', $argv, true)) {
         IPS_SetProperty($mapID, 'IPSViewStyleSource', OpenWoIst::IPSVIEW_STYLE_SOURCE_PRESET_DARK);
     }
     IPS_ApplyChanges($mapID);

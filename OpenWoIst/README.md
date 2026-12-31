@@ -76,11 +76,22 @@ Für GoogleCloud ist derzeit keine Standortquelle angeschlossen.
 
 ## Kachel und IPSView gestalten
 
-**Farben aus Visu Toolkit** erscheint, wenn eine kompatible Visu Zentrale
-vorhanden ist. Wähle **Farben übernehmen** und speichere. Bei mehreren
-Zentralen wählst du stattdessen den Namen der gewünschten Instanz. Für Kachel
-und IPSView triffst du die Auswahl getrennt. In IPSView gilt sie nur für
-den eigenen Stil. Stilvorlagen und Medien behalten ihre Gestaltung.
+Mit einer kompatiblen Visu Zentrale erscheint in beiden Designern die
+**Gestaltungsquelle**. Wähle für jede Ausgabe eine der folgenden Optionen
+und klicke auf **Übernehmen**. Bei mehreren Zentralen stehen Name und
+Instanz-ID bei der jeweiligen Option.
+
+- **Eigene Gestaltung verwenden** aktiviert deine gespeicherten Einstellungen.
+- **Farben aus Visu Toolkit übernehmen** verwendet die Farben für Marker,
+  Auswahl, Filter und Hinweise aus der folgenden Tabelle.
+- **Vollständiges Design aus Visu Toolkit übernehmen** ergänzt diese Farben
+  um die passenden Designwerte der verknüpften Kachelvisualisierung.
+  Dazu brauchst du Visu Toolkit ab Version 1.5 und eine Kachelvisualisierung
+  mit eigenem Design in der Visu Zentrale.
+
+In IPSView gilt die Auswahl nur für den eigenen Stil. Beim Wechsel zu einer
+Vorlage, einem Profil oder einem Medium bleibt die Auswahl gespeichert.
+Sobald du wieder den eigenen Stil wählst, gilt sie erneut.
 
 | Farbe aus dem Toolkit | Verwendung in OpenWoIst |
 | --- | --- |
@@ -94,17 +105,21 @@ den eigenen Stil. Stilvorlagen und Medien behalten ihre Gestaltung.
 | Warnung | Quellen- und Kartenhinweise |
 | Fehler | Verbindungs- und Sortierfehler |
 
-Unter **Farbzuordnung** siehst du die übernommenen Farben. Solange die
-Zentrale eine Farbe liefert, ist das entsprechende eigene Farbfeld gesperrt.
-Mit **Aus** gelten wieder deine gespeicherten Farben. Fehlt ein Wert, greift
-die eigene Einstellung für dieses Feld. Individuelle Markerfarben, Zonen,
-Grundkarte, Hintergrund, Schrift, Überschriften, Rahmen und Schatten
-behalten ihre Einstellungen.
+Nach dem Speichern zeigt der Designer die übernommenen Farben und beim
+vollständigen Design die Anzahl der empfangenen Parameter an. **16/16**
+bedeutet, dass die Zentrale alle Werte liefert. Für die Karte wirken sich
+zum Beispiel Hintergrund, Textfarbe, Akzent und Eckenradius aus.
+Die **Farbzuordnung** zeigt, wo die Farben auf der Karte verwendet werden.
 
-**Nach einem Update** bleibt eine vorhandene Verknüpfung unter
-**Bisherige Einstellung (nur Statusfarben)** erhalten. Sie liefert weiterhin
-nur die Warnfarbe, sofern du diese nicht selbst angepasst hast.
-Wähle **Farben übernehmen**, um alle passenden Farben gemeinsam zu nutzen.
+Nur Felder mit übernommenen Werten sind gesperrt. Fehlt ein Wert oder das
+gesamte Design, bleiben die verfügbaren Farben wirksam. Für die übrigen
+Felder gelten deine bisherigen Einstellungen. Individuelle Markerfarben,
+Markergröße, Zonen und das gewählte Grundkartenprofil bleiben erhalten.
+
+**Nach einem Update** bleibt eine vorhandene Farbübernahme auf Farben
+beschränkt. Ältere Verknüpfungen erscheinen als **Bisherige Einstellung
+(nur Statusfarben)** und liefern weiterhin nur die Warnfarbe, sofern du diese
+nicht selbst angepasst hast.
 
 Im **Kachel-Designer** findest du zuerst **Farben** und **Schrift**.
 Im **IPSView-Designer** stehen **Ausgabe und Verbindung** sowie **Stil, Farben

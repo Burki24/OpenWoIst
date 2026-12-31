@@ -8,10 +8,11 @@ wird benötigt.
 
 ## Neu
 
-- Mit **Farben aus Visu Toolkit** übernehmen Kachel und IPSView auf Wunsch
-  die Farben für Marker, Auswahl, Filter und Hinweise. Die Farbzuordnung
-  zeigt die übernommenen Werte. Eigene Farben bleiben gespeichert.
-  Bestehende Verknüpfungen verwenden bis zum Wechsel nur die Warnfarbe.
+- Unter **Gestaltungsquelle** kannst du für Kachel und IPSView getrennt
+  eigene Einstellungen, die Farben aus dem Visu Toolkit oder zusätzlich
+  das Design der verknüpften Kachelvisualisierung wählen. Der Designer
+  zeigt die übernommenen Werte an. Bestehende Farbverknüpfungen und
+  individuelle Markerfarben bleiben erhalten.
 - Kachel- und IPSView-Designer gruppieren Farben, Kartenmarker und OpenFreeMap
   in derselben Reihenfolge. Die Farbzuordnung steht am Ende. Der leere
   Bereich für erweiterte IPSView-Farben entfällt.

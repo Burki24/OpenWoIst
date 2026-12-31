@@ -30,9 +30,10 @@ Eingerichtete Tractive-Tracker lassen sich dort unter
 direkt als Geräteinstanz auswählen.
 
 Im [Kachel- und IPSView-Designer](OpenWoIst/README.md#kachel-und-ipsview-gestalten)
-kannst du die Farben für Marker, Auswahl, Filter und Hinweise mit jeweils
-einer Auswahl aus dem Visu Toolkit übernehmen. Deine eigenen Farben bleiben
-gespeichert. Bestehende Verknüpfungen behalten zunächst die bisherige Warnfarbe.
+wählst du die Gestaltung für jede Ausgabe getrennt. Du kannst deine eigenen
+Einstellungen nutzen, die Farben aus dem Visu Toolkit übernehmen oder zusätzlich
+das Design einer verknüpften Kachelvisualisierung verwenden. Deine bisherigen
+Einstellungen bleiben gespeichert.
 
 ## Lizenz
 
