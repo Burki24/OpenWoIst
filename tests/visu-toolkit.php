@@ -10,7 +10,10 @@ IPS_ApplyChanges($linkedID);
 $style = new ReflectionMethod($linked, 'IPSViewResolvedStyle');
 $previous = $style->invoke($linked);
 $fields = $linked->GetConfigurationForm();
-check(str_contains($fields, '"VisuToolkitColorSource"') && str_contains($fields, '"IPSViewVisuToolkitColorSource"'), 'Select a core for either designer.');
+foreach (['', 'IPSView'] as $output) {
+    check(str_contains($fields, '"' . $output . 'VisuToolkitDesignSelection"'), 'Select a design source for either designer.');
+    check(IPS_GetProperty($linkedID, $output . 'VisuToolkitUseDesign') === false, 'Full design is opt-in for each output.');
+}
 IPS_SetProperty($linkedID, 'VisuToolkitInstance', $coreID);
 IPS_ApplyChanges($linkedID);
 $tile = $linked->GetVisualizationTile();
@@ -81,13 +84,73 @@ foreach (['Tile', 'IPSView'] as $output) {
     $svg = base64_decode(explode(',', $formFields[$output . 'MapColorGuide']['image'], 2)[1], true);
     check(str_contains($svg, '#146AE3') && str_contains($svg, '#FA9701') && str_contains($svg, '#898989'), 'Preview the linked marker colors.');
 }
+// Exercise the actual multi-property choices with an existing status-only link.
+$readFields = static fn (): array => $lookup(json_decode($linked->GetConfigurationForm(), true, 64, JSON_THROW_ON_ERROR)['elements']);
+$selectDesign = static function (string $prefix, bool $enabled) use ($linkedID, $coreID, $formFields): void
+{
+    $picker = $formFields[$prefix . 'VisuToolkitDesignSelection'];
+    check($picker['type'] === 'Select', 'Use the shared design selector.');
+    $options = array_map(static fn (array $option): array => array_column($option['value'], 'value', 'name'), $picker['options']);
+    $source = $prefix . 'VisuToolkitColorSource';
+    $mode = $prefix . 'VisuToolkitUseDesign';
+    check(array_column($options, $source) === [-1, 0, $coreID, $coreID] && array_column($options, $mode) === [false, false, false, true], 'Offer legacy, local, colors and full design independently.');
+    foreach ($options[$enabled ? 3 : 2] as $property => $value) {
+        IPS_SetProperty($linkedID, $property, $value);
+    }
+    IPS_ApplyChanges($linkedID);
+};
+$selectDesign('', true);
+$oldCorePanel = $readFields()['TileDesignerColors'];
+check(preg_grep('/Visu Toolkit.*1\.5/', array_column($oldCorePanel['items'], 'caption')) && $linked->GetVisualizationTile() === $autoTile, 'A colors-only core keeps its palette without a design.');
+$coreDesign = testMapDesign();
+$linked->MessageSink(time(), $coreID, IM_CHANGESETTINGS, []);
+$designTile = $linked->GetVisualizationTile();
+check(str_contains($designTile, '--symc-background:#EAF2F9') && str_contains($designTile, '--symc-text:#193754') && str_contains($designTile, '--symc-radius-small:6px'), 'Apply the design above the local tile theme.');
+check($readIPS() === $autoIPS, 'Tile design changes leave IPSView in color mode.');
+$selectDesign('IPSView', true);
+$designStyle = $style->invoke($linked);
+check($designStyle['PageBackground'] === '#EAF2F9' && $designStyle['BorderRadius'] === 9.0 && $designStyle['Accent'] === '#005B70', 'Resolve the IPSView custom style using the same design.');
+check(str_contains($readIPS(), '#EAF2F9') && !str_contains(mapRequest($linked, $settings['page'])[1], '#EAF2F9'), 'Deliver IPSView design values only in the authenticated map state.');
+$fullFields = $readFields();
+foreach (['TileDesignerColors', 'IPSViewDesignerStyle'] as $panel) {
+    check(str_contains(json_encode($fullFields[$panel], JSON_UNESCAPED_SLASHES), '16/16'), 'Show the full parameter count in ' . $panel);
+}
+foreach (['VisualizationThemeBackgroundColor', 'IPSViewStyleTextColor', 'IPSViewStyleBorderRadius'] as $field) {
+    check(!$fullFields[$field]['enabled'], 'Lock inherited ' . $field);
+}
+foreach (['TileMarkerSize', 'IPSViewMarkerSize', 'VisualizationThemeHeadingColor', 'IPSViewStyleBorderColor'] as $field) {
+    check(isset($fullFields[$field]) && ($fullFields[$field]['enabled'] ?? true), 'Retain local control of ' . $field);
+}
+IPS_SetProperty($linkedID, 'IPSViewStyleSource', $linked::IPSVIEW_STYLE_SOURCE_LIGHT);
+IPS_ApplyChanges($linkedID);
+check(!str_contains($readIPS(), '#EAF2F9') && !$readFields()['IPSViewVisuToolkitDesignSelection']['enabled'], 'Protect a preset and its designer.');
+IPS_SetProperty($linkedID, 'IPSViewStyleSource', $linked::IPSVIEW_STYLE_SOURCE_CUSTOM);
+IPS_ApplyChanges($linkedID);
+check($style->invoke($linked) === $designStyle, 'Returning to the custom style restores the linked design.');
+check(in_array($visualizationID, IPS_GetReferenceList($linkedID), true), 'Watch the visualization supplying the design.');
+$coreDesign = ['borderRadius' => 0, 'defaultCardColor' => '#135779'];
+$linked->MessageSink(time(), $visualizationID, IM_CHANGESETTINGS, []);
+check(str_contains($readIPS(), '#135779') && str_contains($linked->GetVisualizationTile(), '--symc-radius-medium:0px'), 'Refresh both maps on design-only changes including square corners.');
+check(!str_contains($linked->GetVisualizationTile(), '#193754') && !str_contains($readIPS(), '#193754'), 'A partial response removes stale text colors.');
+$linked->MessageSink(time(), $visualizationID, OM_UNREGISTER, []);
+check($readIPS() === $autoIPS && $linked->GetVisualizationTile() === $autoTile, 'Losing the visualization preserves the independent palette.');
+check(IPS_GetProperty($linkedID, 'VisuToolkitUseDesign') && IPS_GetProperty($linkedID, 'IPSViewVisuToolkitUseDesign'), 'An outage must not rewrite the selection.');
+$linked->MessageSink(time(), $coreID, IM_CHANGESETTINGS, []);
+check(str_contains($readIPS(), '#135779'), 'Refresh the design when the core restores its link.');
+$selectDesign('', false);
+check(str_contains($readIPS(), '#135779') && $linked->GetVisualizationTile() === $autoTile, 'Keep the IPSView link when the tile returns to color mode.');
+$selectDesign('IPSView', false);
+check($readIPS() === $autoIPS && $linked->GetVisualizationTile() === $autoTile, 'Restore both original color-only maps without changing saved settings.');
+check(!in_array($visualizationID, IPS_GetReferenceList($linkedID), true), 'Release the visualization in color-only mode.');
+unset($coreDesign);
+
 $coreBlue = '#1901BC';
 $linked->MessageSink(time(), $coreID, IM_CHANGESETTINGS, []);
 check(str_contains($readIPS(), '--visu-toolkit-blue:#1901BC') && str_contains($linked->GetVisualizationTile(), '--visu-toolkit-blue:#1901BC'), 'Palette changes update both outputs.');
 $coreBlue = 'invalid';
 $linked->MessageSink(time(), $coreID, IM_CHANGESETTINGS, []);
 check(!str_contains($readIPS(), '--visu-toolkit-blue:') && str_contains($readIPS(), '--visu-toolkit-orange:'), 'Partial responses keep valid palette entries.');
-$partial = $lookup(json_decode($linked->GetConfigurationForm(), true, 64, JSON_THROW_ON_ERROR)['elements']);
+$partial = $readFields();
 check(($partial['IPSViewDeviceColor']['enabled'] ?? true) && !$partial['TileVehicleColor']['enabled'], 'Unlock only the missing color.');
 IPS_SetProperty($linkedID, 'IPSViewStyleSource', $linked::IPSVIEW_STYLE_SOURCE_LIGHT);
 IPS_ApplyChanges($linkedID);
@@ -107,3 +170,4 @@ IPS_ApplyChanges($linkedID);
 IPS_DeleteVariable($frameID);
 IPS_DeleteInstance($linkedID);
 IPS_DeleteInstance($coreID);
+IPS_DeleteInstance($visualizationID);

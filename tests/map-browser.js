@@ -6,18 +6,32 @@ const path = require('node:path');
 const helper = process.env.SYMCON_MODULE_HELPER || path.resolve(__dirname, '../../Symcon_ModuleHelper');
 const run = require(path.join(helper, 'tests/map-browser.js'));
 
-// Run with --toolkit to exercise both designers with a synthetic Visu Core.
-const toolkit = process.argv.includes('--toolkit');
+// Use --toolkit for palette-only coverage or --design for a linked light/dark tile design.
+const design = process.argv.includes('--design');
+const toolkit = design || process.argv.includes('--toolkit');
 
 async function checkColors(frame, mode) {
     const read = selector => frame.locator(selector).first().evaluate(node => getComputedStyle(node).backgroundColor);
     const device = '.object[data-kind="icloud"][data-stale="false"]:not(.has-marker-color) .symbol';
     const custom = '.object.has-marker-color .symbol';
     assert.equal(await read(custom), 'rgb(34, 86, 166)');
-    if (mode === 'ipsview' && await frame.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches)) {
+    const dark = await frame.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches);
+    if (mode === 'ipsview' && dark && !design) {
         // The dark fixture selects a protected IPSView preset.
         assert.equal(await read('.object[data-kind="demo"] .symbol'), 'rgb(131, 66, 229)');
         return;
+    }
+    if (design) {
+        const appearance = await frame.locator('.object').first().evaluate(row => [
+            getComputedStyle(document.body).backgroundColor, getComputedStyle(document.body).color,
+            getComputedStyle(row).borderTopLeftRadius
+        ]);
+        const card = dark ? 'rgb(25, 55, 84)' : 'rgb(234, 242, 249)';
+        const view = dark ? 'rgb(18, 36, 54)' : 'rgb(221, 232, 243)';
+        assert.deepEqual(appearance, [
+            mode === 'tile' ? card : view, dark ? 'rgb(234, 242, 249)' : 'rgb(25, 55, 84)',
+            mode === 'tile' ? '6px' : '9px'
+        ]);
     }
     const filter = mode === 'ipsview' ? '#position-buttons button[aria-pressed="true"]' : '#position-status';
     assert.equal(await frame.locator(filter).evaluate(node => getComputedStyle(node).borderTopColor), 'rgb(135, 86, 170)');
@@ -25,7 +39,15 @@ async function checkColors(frame, mode) {
     assert.equal(await read('.object[data-kind="demo"] .symbol'), 'rgb(250, 151, 1)');
     assert.equal(await read('.object[data-stale="true"] .symbol'), 'rgb(137, 137, 137)');
     if (mode === 'tile') {
+        if (design) {
+            await frame.evaluate(() => window.handleMessage({
+                type: 'visu-toolkit-status', theme: {'--symc-background': '#123456', '--symc-radius-small': '0px'}
+            }));
+            assert.equal(await read('body'), 'rgb(18, 52, 86)');
+            assert.equal(await frame.locator('.object').first().evaluate(row => getComputedStyle(row).borderTopLeftRadius), '0px');
+        }
         await frame.evaluate(() => window.handleMessage({type: 'visu-toolkit-status', colors: {'--visu-toolkit-blue': '#ABCDEF'}}));
+        if (design) assert.notEqual(await read('body'), 'rgb(18, 52, 86)');
         assert.equal(await read(device), 'rgb(171, 205, 239)');
         assert.equal(await read('.object[data-kind="demo"] .symbol'), 'rgb(174, 78, 37)');
         assert.equal(await read(custom), 'rgb(34, 86, 166)');
@@ -50,7 +72,8 @@ function prepare(state) {
 
 const adapter = {
     root: path.resolve(__dirname, '..'),
-    php: ['tests/run.php', '--visualization-fixtures', '--tracker-fixture', '--zone-fixture', '--marker-appearance', ...(toolkit ? ['--toolkit-fixture'] : [])],
+    php: ['tests/run.php', '--visualization-fixtures', '--tracker-fixture', '--zone-fixture', '--marker-appearance', ...(toolkit ? ['--toolkit-fixture'] : []),
+        ...(design ? ['--design-fixture'] : [])],
     tokenHeader: 'x-openwoist-token', stateSuffix: '/state', orderAction: 'ChangeObjectOrder',
     row: '.object', sort: '#order-mode',
     prepare,

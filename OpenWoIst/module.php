@@ -101,7 +101,8 @@ class OpenWoIst extends IPSModuleStrict
     protected const VISU_TOOLKIT_ROLES = ['warning'];
     protected const VISU_TOOLKIT_IPSVIEW_ROLES = ['warning'];
 
-    // The original properties above retain their status-only behavior.
+    // Keep both existing color sources and opt in to design values separately per output.
+    protected const VISU_TOOLKIT_DESIGN_OUTPUTS = ['tile', 'ipsview'];
     protected const VISU_TOOLKIT_BINDINGS = [
         'info'    => [],
         'ok'      => [],
