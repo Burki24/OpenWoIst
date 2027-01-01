@@ -6,8 +6,9 @@ const path = require('node:path');
 const helper = process.env.SYMCON_MODULE_HELPER || path.resolve(__dirname, '../../Symcon_ModuleHelper');
 const run = require(path.join(helper, 'tests/map-browser.js'));
 
-// Use --toolkit for palette-only coverage or --design for a linked light/dark tile design.
-const design = process.argv.includes('--design');
+// Use --toolkit for the palette, --design for the full design, or --contrast to also correct text.
+const contrast = process.argv.includes('--contrast');
+const design = contrast || process.argv.includes('--design');
 const toolkit = design || process.argv.includes('--toolkit');
 
 async function checkColors(frame, mode) {
@@ -38,11 +39,57 @@ async function checkColors(frame, mode) {
     assert.equal(await read(device), 'rgb(20, 106, 227)');
     assert.equal(await read('.object[data-kind="demo"] .symbol'), 'rgb(250, 151, 1)');
     assert.equal(await read('.object[data-stale="true"] .symbol'), 'rgb(137, 137, 137)');
+    const row = frame.locator('.object').first();
+    await row.click();
+    const selected = frame.locator('.object[aria-pressed="true"]');
+    const border = () => selected.evaluate(node => getComputedStyle(node).borderTopColor);
+    const nameColor = () => selected.locator('.object-name').evaluate(node => getComputedStyle(node).color);
+    const violet = 'rgb(105, 62, 236)';
+    const accent = dark ? 'rgb(0, 91, 112)' : 'rgb(0, 205, 171)';
+    assert.equal(await border(), design ? accent : violet);
+    await selected.press('Tab');
+    await frame.page().keyboard.press('Shift+Tab');
+    const focus = await selected.evaluate(node => {
+        const style = getComputedStyle(node);
+        return [node.matches(':focus-visible'), style.outlineStyle, style.outlineColor, style.boxShadow];
+    });
+    assert.equal(focus[0], true);
+    if (mode === 'tile') {
+        const ring = await frame.evaluate(color => {
+            const probe = document.createElement('span');
+            probe.style.boxShadow = `0 0 0 2px color-mix(in srgb, ${color} 42%, transparent)`;
+            document.body.append(probe);
+            const value = getComputedStyle(probe).boxShadow;
+            probe.remove();
+            return value;
+        }, design ? accent : violet);
+        assert.equal(focus[3], ring);
+    } else {
+        assert.equal(focus[1], 'solid');
+        assert.equal(focus[2], design ? accent : violet);
+    }
+    if (design && mode === 'ipsview') {
+        const expected = dark ? 'rgb(234, 242, 249)' : contrast ? 'rgb(0, 0, 0)' : 'rgb(255, 255, 255)';
+        assert.equal(await nameColor(), expected);
+        assert.equal(await frame.locator(filter).evaluate(node => getComputedStyle(node).color), expected);
+        assert.equal(await read('.object[aria-pressed="true"]'), accent);
+    }
     if (mode === 'tile') {
         if (design) {
+            assert.equal(await nameColor(), dark ? 'rgb(234, 242, 249)' : 'rgb(25, 55, 84)');
             await frame.evaluate(() => window.handleMessage({
-                type: 'visu-toolkit-status', theme: {'--symc-background': '#123456', '--symc-radius-small': '0px'}
+                type: 'visu-toolkit-status', colors: {'--visu-toolkit-violet': '#693EEC'},
+                theme: {'--symc-background': '#111111', '--symc-text': '#222222', '--symc-accent': '#124578'},
+                design: {accentColor: '#124578'}
             }));
+            assert.equal(await border(), 'rgb(18, 69, 120)');
+            assert.equal(await nameColor(), contrast ? 'rgb(255, 255, 255)' : 'rgb(34, 34, 34)');
+            await frame.evaluate(() => window.handleMessage({
+                type: 'visu-toolkit-status', colors: {'--visu-toolkit-violet': '#693EEC'},
+                theme: {'--symc-background': '#123456', '--symc-radius-small': '0px'}, design: {borderRadius: 0}
+            }));
+            assert.equal(await border(), violet);
+            assert.equal(await frame.locator('#openwoist').evaluate(node => node.style.getPropertyValue('--selected-text')), '');
             assert.equal(await read('body'), 'rgb(18, 52, 86)');
             assert.equal(await frame.locator('.object').first().evaluate(row => getComputedStyle(row).borderTopLeftRadius), '0px');
         }
@@ -73,7 +120,7 @@ function prepare(state) {
 const adapter = {
     root: path.resolve(__dirname, '..'),
     php: ['tests/run.php', '--visualization-fixtures', '--tracker-fixture', '--zone-fixture', '--marker-appearance', ...(toolkit ? ['--toolkit-fixture'] : []),
-        ...(design ? ['--design-fixture'] : [])],
+        ...(design ? ['--design-fixture'] : []), ...(contrast ? ['--contrast-fixture'] : [])],
     tokenHeader: 'x-openwoist-token', stateSuffix: '/state', orderAction: 'ChangeObjectOrder',
     row: '.object', sort: '#order-mode',
     prepare,

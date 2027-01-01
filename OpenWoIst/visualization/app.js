@@ -296,11 +296,77 @@
     }
     window.addEventListener('visu-toolkit-colors', updatePins);
 
-    function applyPresentation() {
+    // Blend only CSS colors on a synthetic pixel. Tile selections are translucent over the list.
+    function selectionContrast() {
+        root.style.removeProperty('--selected-text');
+        root.style.removeProperty('--selected-detail');
+        root.style.removeProperty('--selected-order');
+        if (!snapshot.presentation?.autoSelectionContrast || !snapshot.presentation.designAccent) return;
+
+        try {
+            correctSelectionText();
+        } catch (_) {
+            // Some embedded browsers block pixel reads. Keep the configured text colors.
+        }
+    }
+
+    function correctSelectionText() {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 1;
+        const pixel = canvas.getContext('2d', {willReadFrequently: true});
+        if (!pixel) return;
+        const styles = getComputedStyle(root);
+        const paint = color => {
+            pixel.fillStyle = color;
+            pixel.fillRect(0, 0, 1, 1);
+        };
+        const luminance = () => {
+            const channels = Array.from(pixel.getImageData(0, 0, 1, 1).data.slice(0, 3), byte => {
+                const c = byte / 255;
+                return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
+            });
+            return .2126 * channels[0] + .7152 * channels[1] + .0722 * channels[2];
+        };
+        paint(getComputedStyle(document.body).backgroundColor);
+        paint(getComputedStyle(panel).backgroundColor);
+        paint(styles.getPropertyValue('--selected'));
+        const background = luminance();
+        const replacement = (background + .05) / .05 >= 1.05 / (background + .05) ? '#000' : '#fff';
+        const surface = pixel.getImageData(0, 0, 1, 1);
+        for (const [source, target] of [['--selected-text', '--selected-text'], ['--muted', '--selected-detail'], ['--ink', '--selected-order']]) {
+            pixel.putImageData(surface, 0, 0);
+            paint(styles.getPropertyValue(source));
+            const foreground = luminance();
+            const ratio = (Math.max(background, foreground) + .05) / (Math.min(background, foreground) + .05);
+            if (ratio < 4.5) root.style.setProperty(target, replacement);
+        }
+    }
+
+    function applySelection() {
+        const accent = snapshot.presentation?.designAccent;
+        if (accent) document.documentElement.style.setProperty('--openwoist-design-accent', accent);
+        else document.documentElement.style.removeProperty('--openwoist-design-accent');
+        selectionContrast();
+    }
+
+    // Design changes also reach an open tile without a new location snapshot.
+    window.addEventListener('visu-toolkit-design', event => {
+        if (options.statePath || !snapshot.presentation) return;
+        const color = event.detail?.accentColor;
+        snapshot.presentation.designAccent = /^#[0-9a-f]{6}$/i.test(color) ? color : null;
+        applySelection();
+    });
+    document.addEventListener('DOMContentLoaded', applySelection, {once: true});
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', selectionContrast);
+
+    function applyPresentation(previous) {
         const presentation = snapshot.presentation;
         const style = byId('map-presentation');
         const css = presentation?.css || '';
-        if (style.textContent !== css) style.textContent = css;
+        const changed = style.textContent !== css;
+        if (changed) style.textContent = css;
+        if (changed || previous?.designAccent !== presentation?.designAccent
+            || previous?.autoSelectionContrast !== presentation?.autoSelectionContrast) applySelection();
         markerSize = presentation?.markerSize ?? 22;
         root.dataset.staleMarkerBorder = presentation?.staleMarkerBorderMode ?? (presentation?.staleMarkerOutline ? 'all' : 'custom');
         if (vectorController && presentation?.basemap) void vectorController.update(presentation.basemap);
@@ -312,8 +378,9 @@
             if (orderRequest !== null && data.orderSaved) orderSaved();
             finishOrderRequest();
         }
+        const previous = snapshot.presentation;
         snapshot = data;
-        applyPresentation();
+        applyPresentation(previous);
         render();
         return true;
     }

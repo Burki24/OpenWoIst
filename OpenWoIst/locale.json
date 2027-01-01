@@ -226,6 +226,8 @@
             "Object list heading": "Überschrift der Objektliste",
             "Position time and object details": "Messzeit und Objektdetails",
             "Selection and keyboard focus": "Auswahl und Tastaturfokus",
+            "Design accent": "Design-Akzentfarbe",
+            "Automatically correct selection text contrast (design accent)": "Textkontrast der Auswahl automatisch korrigieren (Design-Akzentfarbe)",
             "Connection or source message": "Verbindungs- oder Quellenmeldung",
             "Object list and map fallback background": "Hintergrund der Objektliste und der Karte beim Laden",
             "Toolbar and zoom buttons": "Werkzeugleiste und Zoom-Schaltflächen",
