@@ -7,7 +7,7 @@
     --heading: var(--symc-heading, var(--ink));
     --muted: var(--symc-subheading, #506268);
     --border: var(--symc-border, #ccd7da);
-    --accent: var(--visu-toolkit-violet, var(--symc-accent, #17636c));
+    --accent: var(--openwoist-design-accent, var(--visu-toolkit-violet, var(--symc-accent, #17636c)));
     --selected: var(--symc-accent-soft, #dff1f2);
     --selected-text: var(--ink);
     --warning: var(--visu-toolkit-warning, var(--symc-warning, #b47521));
@@ -31,7 +31,7 @@
         --ink: var(--symc-text, #eff5f5);
         --muted: var(--symc-subheading, #b2c6cb);
         --border: var(--symc-border, #3d535a);
-        --accent: var(--visu-toolkit-violet, var(--symc-accent, #8edce0));
+        --accent: var(--openwoist-design-accent, var(--visu-toolkit-violet, var(--symc-accent, #8edce0)));
         --selected: var(--symc-accent-soft, #243e44);
         --map-background: #202d30;
     }
@@ -45,7 +45,7 @@
     --heading: var(--ipsview-role-text-label, var(--ink));
     --muted: var(--ipsview-role-text-inactive, #506268);
     --border: var(--ipsview-role-border, #ccd7da);
-    --accent: var(--visu-toolkit-violet, var(--ipsview-role-accent, #17636c));
+    --accent: var(--openwoist-design-accent, var(--visu-toolkit-violet, var(--ipsview-role-accent, #17636c)));
     --selected: var(--ipsview-role-control-active-background, #dff1f2);
     --selected-text: var(--ipsview-role-text-active, var(--ink));
     --warning: var(--visu-toolkit-warning, var(--ipsview-role-warning, #b47521));
@@ -59,6 +59,7 @@
 
 body { background: var(--surface); color: var(--ink); }
 :root:not(.ipsview-mode) #openwoist {
+    --symc-focus-ring: 0 0 0 2px color-mix(in srgb, var(--accent) 42%, transparent);
     padding-top: max(var(--symc-responsive-padding), var(--margin-top, calc(var(--symc-responsive-padding) + var(--symc-tile-header-inset, 0px))));
 }
 [hidden] { display: none !important; }
@@ -143,6 +144,7 @@ button:disabled { opacity: var(--ipsview-role-disabled-opacity, .55); cursor: de
     background: var(--button);
 }
 .list-tools button[aria-pressed="true"] { background: var(--selected); }
+#order-mode[aria-pressed="true"] { color: var(--selected-order, inherit); }
 #position-buttons button { overflow-wrap: anywhere; }
 #position-buttons button[aria-pressed="true"] { color: var(--selected-text); border-color: var(--filter-color, var(--accent)); }
 #objects p { margin: .4rem .75rem .6rem; color: var(--muted); overflow-wrap: anywhere; }
@@ -174,6 +176,7 @@ button:disabled { opacity: var(--ipsview-role-disabled-opacity, .55); cursor: de
 .object-name, .object-detail { display: block; overflow-wrap: anywhere; }
 .object-name { font-weight: 650; }
 .object-detail { font-size: .85rem; color: var(--muted); }
+.object[aria-pressed="true"] .object-detail { color: var(--selected-detail, var(--muted)); }
 .symbol {
     display: block;
     width: .6rem;

@@ -98,12 +98,23 @@ Sobald du wieder den eigenen Stil wählst, gilt sie erneut.
 | Blau | Aktuelle Geräteposition |
 | Orange | Aktuelle Fahrzeugposition |
 | Neutral | Letzte bekannte Position und Filter „Offline“ |
-| Violett | Auswahlrahmen und Tastaturfokus |
+| Violett | Auswahlrahmen und Tastaturfokus, wenn keine Design-Akzentfarbe vorliegt |
 | Alle | Filter für alle Positionen |
 | Erfolg | Filter „Online“ und Bestätigung der gespeicherten Reihenfolge |
 | Information | Hinweis bei leerer Liste |
 | Warnung | Quellen- und Kartenhinweise |
 | Fehler | Verbindungs- und Sortierfehler |
+
+Beim vollständigen Design hat die **Design-Akzentfarbe** für Auswahlrahmen
+und Tastaturfokus Vorrang vor Violett. Die Farben für Positionen und
+Statusmeldungen bleiben erhalten.
+
+**Textkontrast der Auswahl automatisch korrigieren** kannst du für Kachel
+und IPSView getrennt einschalten. Die Option ist zunächst aus und wirkt
+nur bei übernommener Design-Akzentfarbe. Liegt der Kontrast des Textes
+zum Auswahlhintergrund unter 4,5:1, verwendet OpenWoIst die besser lesbare
+Farbe Schwarz oder Weiß. Dabei berücksichtigt die Kachel auch den
+durchscheinenden Listenhintergrund. Gespeicherte Farben bleiben unverändert.
 
 Nach dem Speichern zeigt der Designer die übernommenen Farben und beim
 vollständigen Design die Anzahl der empfangenen Parameter an. **16/16**

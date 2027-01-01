@@ -119,10 +119,17 @@ if (in_array('--tile-fixture', $argv, true) || in_array('--visualization-fixture
         IPS_SetProperty($mapID, 'IPSViewVisuToolkitColorSource', $coreID);
         if (in_array('--design-fixture', $argv, true)) {
             $coreDesign = testMapDesign();
+            if (in_array('--contrast-fixture', $argv, true)) {
+                IPS_SetProperty($mapID, 'TileAutoSelectionContrast', true);
+                IPS_SetProperty($mapID, 'IPSViewAutoSelectionContrast', true);
+            }
             if (in_array('--dark-fixture', $argv, true)) {
                 $coreDesign['defaultCardColor'] = '#193754';
                 $coreDesign['onDefaultCardColor'] = '#EAF2F9';
                 $coreDesign['secondaryBackgroundColor'] = '#122436';
+                $coreDesign['onAccentColor'] = '#EAF2F9';
+            } else {
+                $coreDesign['accentColor'] = '#00CDAB';
             }
             IPS_SetProperty($mapID, 'VisuToolkitUseDesign', true);
             IPS_SetProperty($mapID, 'IPSViewVisuToolkitUseDesign', true);

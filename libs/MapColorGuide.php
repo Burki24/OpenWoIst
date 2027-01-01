@@ -64,6 +64,11 @@ trait MapColorGuide
             'orange'  => 'Current vehicle position',
             'violet'  => 'Selection and keyboard focus'
         ];
+        $accent = $this->VisuToolkitDesign($ipsView)['accentColor'] ?? null;
+        if ($accent !== null) {
+            unset($colors['violet']);
+            $notes[] = $this->Translate('Design accent') . ' · ' . $accent . ' – ' . $this->Translate($uses['violet']);
+        }
         foreach ($colors as $key => $color) {
             $notes[] = $this->VisuToolkitColorLabel($key) . ' · ' . $color . ' – ' . $this->Translate($uses[$key]);
         }
@@ -72,7 +77,7 @@ trait MapColorGuide
             'OpenWoIst color guide',
             $this->Translate('Schematic OpenWoIst example with sample colors.'),
             $this->Translate($ipsView ? 'IPSView designer' : 'Tile designer'),
-            $this->mapColorIllustration(array_keys($legend), $ipsView, $colors),
+            $this->mapColorIllustration(array_keys($legend), $ipsView, $colors, $accent),
             $legend,
             $basemap,
             $unused,
@@ -80,7 +85,7 @@ trait MapColorGuide
         );
     }
 
-    private function mapColorIllustration(array $roles, bool $ipsView, array $colors): string
+    private function mapColorIllustration(array $roles, bool $ipsView, array $colors, ?string $accent): string
     {
         $label = \Burki24\SymconModuleHelper\SVGPreviewHelper::escape(...);
         $filter = $label($this->Translate('All sources'));
@@ -93,7 +98,7 @@ trait MapColorGuide
         $deviceColor = $colors['blue'] ?? '#17636c';
         $vehicleColor = $colors['orange'] ?? '#ae4e25';
         $oldColor = $colors['neutral'] ?? '#626f74';
-        $accentColor = $colors['violet'] ?? '#17636c';
+        $accentColor = $accent ?? $colors['violet'] ?? '#17636c';
         $warningColor = $colors['warning'] ?? '#b47521';
         $svg = <<<SVG
     <rect x="18" y="40" width="604" height="163" rx="10" fill="$frame" stroke="#b7c7ce"/>

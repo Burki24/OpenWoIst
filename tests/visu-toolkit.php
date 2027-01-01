@@ -40,12 +40,13 @@ IPS_ApplyChanges($linkedID);
 $frameID = IPS_GetObjectIDByIdent('IPSViewOpenWoIst', $linkedID);
 $loader = GetValueString($frameID);
 $settings = bootstrap($loader)['options'];
-$readIPS = static function () use ($settings, $linked): string
+$readIPSPresentation = static function () use ($settings, $linked): array
 {
     [$status, $response] = mapRequest($linked, dirname($settings['page']) . '/state', token: $settings['token']);
     check($status === 200, 'The map state remains accessible.');
-    return json_decode($response, true, 64, JSON_THROW_ON_ERROR)['presentation']['css'];
+    return json_decode($response, true, 64, JSON_THROW_ON_ERROR)['presentation'];
 };
+$readIPS = static fn (): string => $readIPSPresentation()['css'];
 $beforeIPS = $readIPS();
 $beforeTile = tileState($linked)['presentation']['css'];
 check(!str_contains($linked->GetVisualizationTile(), '--visu-toolkit-blue:') && str_contains(strtoupper($beforeTile), '#224466'), 'Existing links preserve custom colors and markers.');
@@ -81,7 +82,9 @@ foreach (['VisualizationThemeWarningColor', 'IPSViewStyleAccentColor', 'TileVehi
 }
 check(($formFields['VisualizationThemeTextColor']['enabled'] ?? true) === true, 'Keep unmapped text colors editable.');
 foreach (['Tile', 'IPSView'] as $output) {
+    check(!IPS_GetProperty($linkedID, $output . 'AutoSelectionContrast'), 'Contrast correction is opt-in.');
     $svg = base64_decode(explode(',', $formFields[$output . 'MapColorGuide']['image'], 2)[1], true);
+    check(str_contains($svg, 'stroke="#693EEC"'), 'Use palette violet without a design accent.');
     check(str_contains($svg, '#146AE3') && str_contains($svg, '#FA9701') && str_contains($svg, '#898989'), 'Preview the linked marker colors.');
 }
 // Exercise the actual multi-property choices with an existing status-only link.
@@ -112,6 +115,22 @@ $designStyle = $style->invoke($linked);
 check($designStyle['PageBackground'] === '#EAF2F9' && $designStyle['BorderRadius'] === 9.0 && $designStyle['Accent'] === '#005B70', 'Resolve the IPSView custom style using the same design.');
 check(str_contains($readIPS(), '#EAF2F9') && !str_contains(mapRequest($linked, $settings['page'])[1], '#EAF2F9'), 'Deliver IPSView design values only in the authenticated map state.');
 $fullFields = $readFields();
+foreach (['Tile', 'IPSView'] as $output) {
+    $option = $fullFields[$output . 'AutoSelectionContrast'];
+    check($option['type'] === 'CheckBox' && $option['enabled'], 'Expose a contrast switch per output.');
+    $svg = base64_decode(explode(',', $fullFields[$output . 'MapColorGuide']['image'], 2)[1], true);
+    check(str_contains($svg, 'stroke="#005B70"') && !str_contains($svg, '#693EEC'), 'Show the design accent in each guide.');
+}
+check(tileState($linked)['presentation']['designAccent'] === '#005B70' && $readIPSPresentation()['designAccent'] === '#005B70', 'Prefer the linked accent in both maps.');
+IPS_SetProperty($linkedID, 'IPSViewAutoSelectionContrast', true);
+IPS_ApplyChanges($linkedID);
+check($readIPSPresentation()['autoSelectionContrast'] && !tileState($linked)['presentation']['autoSelectionContrast'], 'Changing IPSView contrast leaves the tile unchanged.');
+IPS_SetProperty($linkedID, 'TileAutoSelectionContrast', true);
+IPS_SetProperty($linkedID, 'IPSViewAutoSelectionContrast', false);
+IPS_ApplyChanges($linkedID);
+check(!$readIPSPresentation()['autoSelectionContrast'] && tileState($linked)['presentation']['autoSelectionContrast'], 'Changing tile contrast leaves IPSView unchanged.');
+IPS_SetProperty($linkedID, 'TileAutoSelectionContrast', false);
+IPS_ApplyChanges($linkedID);
 foreach (['TileDesignerColors', 'IPSViewDesignerStyle'] as $panel) {
     check(str_contains(json_encode($fullFields[$panel], JSON_UNESCAPED_SLASHES), '16/16'), 'Show the full parameter count in ' . $panel);
 }
@@ -123,6 +142,7 @@ foreach (['TileMarkerSize', 'IPSViewMarkerSize', 'VisualizationThemeHeadingColor
 }
 IPS_SetProperty($linkedID, 'IPSViewStyleSource', $linked::IPSVIEW_STYLE_SOURCE_LIGHT);
 IPS_ApplyChanges($linkedID);
+check(!$readFields()['IPSViewAutoSelectionContrast']['enabled'] && $readIPSPresentation()['designAccent'] === null, 'Presets retain their own selection style.');
 check(!str_contains($readIPS(), '#EAF2F9') && !$readFields()['IPSViewVisuToolkitDesignSelection']['enabled'], 'Protect a preset and its designer.');
 IPS_SetProperty($linkedID, 'IPSViewStyleSource', $linked::IPSVIEW_STYLE_SOURCE_CUSTOM);
 IPS_ApplyChanges($linkedID);
@@ -130,6 +150,7 @@ check($style->invoke($linked) === $designStyle, 'Returning to the custom style r
 check(in_array($visualizationID, IPS_GetReferenceList($linkedID), true), 'Watch the visualization supplying the design.');
 $coreDesign = ['borderRadius' => 0, 'defaultCardColor' => '#135779'];
 $linked->MessageSink(time(), $visualizationID, IM_CHANGESETTINGS, []);
+check(tileState($linked)['presentation']['designAccent'] === null && $readIPSPresentation()['designAccent'] === null, 'Release the design accent on partial updates.');
 check(str_contains($readIPS(), '#135779') && str_contains($linked->GetVisualizationTile(), '--symc-radius-medium:0px'), 'Refresh both maps on design-only changes including square corners.');
 check(!str_contains($linked->GetVisualizationTile(), '#193754') && !str_contains($readIPS(), '#193754'), 'A partial response removes stale text colors.');
 $linked->MessageSink(time(), $visualizationID, OM_UNREGISTER, []);

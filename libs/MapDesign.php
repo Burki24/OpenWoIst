@@ -50,6 +50,7 @@ trait MapDesign
         $this->RegisterPropertyInteger('TileFontSize', 14);
         foreach (['Tile', 'IPSView'] as $prefix) {
             $this->RegisterOpenFreeMapProperties($prefix);
+            $this->RegisterPropertyBoolean($prefix . 'AutoSelectionContrast', false);
             $this->RegisterPropertyInteger($prefix . 'MarkerSize', self::DEFAULT_MARKER_SIZE);
             $this->RegisterPropertyBoolean($prefix . 'StaleMarkerOutline', false);
             $this->RegisterPropertyString($prefix . 'StaleMarkerBorderMode', '');
@@ -92,6 +93,12 @@ trait MapDesign
         }
 
         $style = $ipsView ? $this->IPSViewStyleFormItems() : $this->VisualizationThemeFormItems();
+        $style[] = [
+            'type'    => 'CheckBox',
+            'name'    => $prefix . 'AutoSelectionContrast',
+            'caption' => 'Automatically correct selection text contrast (design accent)',
+            'enabled' => !$ipsView || $this->IPSViewStyleSource() === self::IPSVIEW_STYLE_SOURCE_CUSTOM
+        ];
         $markers = [];
         foreach (self::POSITION_COLORS as $name => [, $caption]) {
             $markers[] = $this->MapColorField($prefix . $name, $caption);
@@ -143,9 +150,12 @@ trait MapDesign
             $value = $this->MapColorCSS($this->ReadPropertyInteger($prefix . $name));
             $css .= sprintf('--openwoist-%s:%s;', $variable, $value);
         }
+        $accent = $this->VisuToolkitDesign($ipsView)['accentColor'] ?? null;
         $staleBorderMode = $this->staleMarkerBorderMode($prefix);
         return [
             'css'                   => $css . '}',
+            'designAccent'          => $accent,
+            'autoSelectionContrast' => $this->ReadPropertyBoolean($prefix . 'AutoSelectionContrast'),
             'basemap'               => $this->ReadOpenFreeMapDesign($basemapPrefix),
             'markerSize'            => $this->MapMarkerDiameter($this->ReadPropertyInteger($prefix . 'MarkerSize')),
             'staleMarkerOutline'    => $staleBorderMode === 'all',

@@ -8,6 +8,11 @@ wird benötigt.
 
 ## Neu
 
+- Bei vollständiger Designübernahme verwendet OpenWoIst für Auswahlrahmen
+  und Tastaturfokus die Akzentfarbe der Kachelvisualisierung. Fehlt sie,
+  bleibt Violett aktiv. Für Kachel und IPSView kannst du den Textkontrast
+  der Auswahl getrennt automatisch korrigieren lassen. Die Option ist
+  standardmäßig ausgeschaltet.
 - Unter **Gestaltungsquelle** kannst du für Kachel und IPSView getrennt
   eigene Einstellungen, die Farben aus dem Visu Toolkit oder zusätzlich
   das Design der verknüpften Kachelvisualisierung wählen. Der Designer
