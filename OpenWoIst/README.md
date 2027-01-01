@@ -76,6 +76,8 @@ Für GoogleCloud ist derzeit keine Standortquelle angeschlossen.
 
 ## Kachel und IPSView gestalten
 
+[Visu Toolkit einrichten und Gestaltungsquelle wählen](../README.md#visu-toolkit)
+
 Mit einer kompatiblen Visu Zentrale erscheint in beiden Designern die
 **Gestaltungsquelle**. Wähle für jede Ausgabe eine der folgenden Optionen
 und klicke auf **Übernehmen**. Bei mehreren Zentralen stehen Name und
