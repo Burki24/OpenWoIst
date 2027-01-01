@@ -23,7 +23,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
-      - uses: Burki24/Symcon_ModuleCI/php-tests@v1.0.0
+      - uses: Burki24/Symcon_ModuleCI/php-tests@v1.3.0
         with:
           php-version: '8.5'
           test-command: php tests/run.php
