@@ -93,12 +93,6 @@ trait MapDesign
         }
 
         $style = $ipsView ? $this->IPSViewStyleFormItems() : $this->VisualizationThemeFormItems();
-        $style[] = [
-            'type'    => 'CheckBox',
-            'name'    => $prefix . 'AutoSelectionContrast',
-            'caption' => 'Automatically correct selection text contrast (design accent)',
-            'enabled' => !$ipsView || $this->IPSViewStyleSource() === self::IPSVIEW_STYLE_SOURCE_CUSTOM
-        ];
         $markers = [];
         foreach (self::POSITION_COLORS as $name => [, $caption]) {
             $markers[] = $this->MapColorField($prefix . $name, $caption);

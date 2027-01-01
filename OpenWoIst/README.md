@@ -110,7 +110,9 @@ und Tastaturfokus Vorrang vor Violett. Die Farben für Positionen und
 Statusmeldungen bleiben erhalten.
 
 **Textkontrast der Auswahl automatisch korrigieren** kannst du für Kachel
-und IPSView getrennt einschalten. Die Option ist zunächst aus und wirkt
+und IPSView getrennt einschalten. Die Option erscheint zusammen mit der
+jeweiligen **Gestaltungsquelle**. Auch wenn eine gespeicherte Visu Zentrale
+fehlt, bleiben beide Felder sichtbar. Die Option ist zunächst aus und wirkt
 nur bei übernommener Design-Akzentfarbe. Liegt der Kontrast des Textes
 zum Auswahlhintergrund unter 4,5:1, verwendet OpenWoIst die besser lesbare
 Farbe Schwarz oder Weiß. Dabei berücksichtigt die Kachel auch den

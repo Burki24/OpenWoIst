@@ -72,7 +72,9 @@ use OpenWoIst\VehicleSourceForm;
 
 class OpenWoIst extends IPSModuleStrict
 {
-    use \Burki24\SymconModuleHelper\VisuToolkitHelper;
+    use \Burki24\SymconModuleHelper\VisuToolkitHelper {
+        VisuToolkitFormItems as private ToolkitSourceFormItems;
+    }
 
     use ConfigurationFormHelper;
     use DebugFlowHelper;
@@ -298,6 +300,21 @@ class OpenWoIst extends IPSModuleStrict
             }
             $this->publish(true);
         }, true);
+    }
+
+    /** Offer the map's own contrast correction only alongside the corresponding design source. */
+    protected function VisuToolkitFormItems(bool $ipsView, array $style = []): array
+    {
+        $items = $this->ToolkitSourceFormItems($ipsView, $style);
+        if ($items !== []) {
+            $items[] = [
+                'type'    => 'CheckBox',
+                'name'    => ($ipsView ? 'IPSView' : 'Tile') . 'AutoSelectionContrast',
+                'caption' => 'Automatically correct selection text contrast (design accent)',
+                'enabled' => !$ipsView || $this->IPSViewStyleSource() === self::IPSVIEW_STYLE_SOURCE_CUSTOM
+            ];
+        }
+        return $items;
     }
 
     protected function VisualizationAssetDirectory(): string

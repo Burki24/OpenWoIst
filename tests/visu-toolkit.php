@@ -2,16 +2,38 @@
 
 declare(strict_types=1);
 
-require __DIR__ . '/visu-core.php';
-
 $linkedID = IPS_CreateInstance($mapModule);
 $linked = IPS\InstanceManager::getInstanceInterface($linkedID);
 IPS_ApplyChanges($linkedID);
+$checkOptions = static function (bool $tile, bool $ipsView) use ($linked): void
+{
+    $form = $linked->GetConfigurationForm();
+    foreach (['Tile' => $tile, 'IPSView' => $ipsView] as $output => $visible) {
+        $prefix = $output === 'Tile' ? '' : $output;
+        check(str_contains($form, '"' . $prefix . 'VisuToolkitDesignSelection"') === $visible, $output . ' source visibility.');
+        check(str_contains($form, '"' . $output . 'AutoSelectionContrast"') === $visible, $output . ' contrast follows its source.');
+    }
+};
+$checkOptions(false, false);
+IPS_SetProperty($linkedID, 'TileAutoSelectionContrast', true);
+IPS_SetProperty($linkedID, 'VisuToolkitColorSource', 99999);
+IPS_ApplyChanges($linkedID);
+$checkOptions(true, false);
+IPS_SetProperty($linkedID, 'VisuToolkitColorSource', -1);
+IPS_SetProperty($linkedID, 'IPSViewVisuToolkitInstance', 99999);
+IPS_ApplyChanges($linkedID);
+$checkOptions(false, true);
+check(IPS_GetProperty($linkedID, 'TileAutoSelectionContrast'), 'Hiding the option preserves the saved contrast setting.');
+IPS_SetProperty($linkedID, 'IPSViewVisuToolkitInstance', 0);
+IPS_SetProperty($linkedID, 'TileAutoSelectionContrast', false);
+IPS_ApplyChanges($linkedID);
+
+require __DIR__ . '/visu-core.php';
+
+$checkOptions(true, true);
 $style = new ReflectionMethod($linked, 'IPSViewResolvedStyle');
 $previous = $style->invoke($linked);
-$fields = $linked->GetConfigurationForm();
 foreach (['', 'IPSView'] as $output) {
-    check(str_contains($fields, '"' . $output . 'VisuToolkitDesignSelection"'), 'Select a design source for either designer.');
     check(IPS_GetProperty($linkedID, $output . 'VisuToolkitUseDesign') === false, 'Full design is opt-in for each output.');
 }
 IPS_SetProperty($linkedID, 'VisuToolkitInstance', $coreID);
