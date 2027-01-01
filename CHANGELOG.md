@@ -96,6 +96,10 @@ wird benötigt.
 
 ## Fixes
 
+- Kachel und IPSView zeigen die automatische Kontrastkorrektur nur zusammen
+  mit der jeweiligen Gestaltungsquelle. Gespeicherte Einstellungen bleiben
+  auch bei einer nicht erreichbaren Visu Zentrale erhalten.
+
 - Der IPSView-Designer füllt beim Kopieren einer Stilvorgabe oder eines
   Medienprofils den benutzerdefinierten Stil vor. Erst **Übernehmen** speichert.
   **Verwerfen** stellt den gespeicherten Stil wieder her.

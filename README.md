@@ -33,7 +33,8 @@ Im [Kachel- und IPSView-Designer](OpenWoIst/README.md#kachel-und-ipsview-gestalt
 wählst du die Gestaltung für jede Ausgabe getrennt. Du kannst deine eigenen
 Einstellungen nutzen, die Farben aus dem Visu Toolkit übernehmen oder zusätzlich
 das Design einer verknüpften Kachelvisualisierung verwenden. Deine bisherigen
-Einstellungen bleiben gespeichert.
+Einstellungen bleiben gespeichert. Die Option zur automatischen
+Kontrastkorrektur erscheint zusammen mit der jeweiligen Gestaltungsquelle.
 
 ## Lizenz
 
