@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+require_once (getenv('SYMCON_MODULE_CI_ROOT') ?: dirname(__DIR__, 2) . '/Symcon_ModuleCI') . '/php-tests/scripts/VisuToolkitCheck.php';
+VisuToolkitCheck::colors(dirname(__DIR__));
+
 $linkedID = IPS_CreateInstance($mapModule);
 $linked = IPS\InstanceManager::getInstanceInterface($linkedID);
 IPS_ApplyChanges($linkedID);
@@ -30,6 +33,7 @@ IPS_ApplyChanges($linkedID);
 
 require __DIR__ . '/visu-core.php';
 
+VisuToolkitCheck::form(json_decode($linked->GetConfigurationForm(), true, 512, JSON_THROW_ON_ERROR)['elements'], $coreID);
 $checkOptions(true, true);
 $style = new ReflectionMethod($linked, 'IPSViewResolvedStyle');
 $previous = $style->invoke($linked);
